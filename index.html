@@ -1,0 +1,910 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>University portal - login preview</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=Public+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>:root { --ink:#14213D; --muted:#56627a; --gold:#C9A24B; --blue:#1F4E8C; --brick:#9C3D2E; }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; font-family: "Public Sans", system-ui, sans-serif; color: var(--ink); overflow: hidden; }
+#scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+#flash { position: fixed; inset: 0; background: #fff3d6; opacity: 0; pointer-events: none; }
+.stage { position: relative; height: 100%; display: grid; grid-template-columns: 1fr 420px; gap: 40px; align-items: center; padding: 0 6vw; }
+.brand { align-self: start; padding-top: 7vh; color: #fff; text-shadow: 0 2px 18px rgba(20,33,61,.55); }
+.brand h1 { font: 600 clamp(2rem, 4.4vw, 3.6rem)/1.05 Fraunces, Georgia, serif; margin: 0 0 .5rem; max-width: 12ch; }
+.brand p { margin: 0; font-size: 1.05rem; max-width: 30ch; }
+.card { background: rgba(247,250,253,.8); backdrop-filter: blur(16px) saturate(1.2); -webkit-backdrop-filter: blur(16px) saturate(1.2);
+  border: 1px solid rgba(255,255,255,.75); border-radius: 22px 22px 22px 6px; padding: 28px; box-shadow: 0 34px 70px rgba(20,33,61,.38), 0 2px 0 rgba(255,255,255,.8) inset;
+  transition: transform .15s ease-out, opacity .6s, filter .6s; will-change: transform; }
+.card.leave { opacity: 0; filter: blur(6px); transform: translateY(20px) scale(.97) !important; }
+.card h2 { font: 600 1.6rem Fraunces, Georgia, serif; margin: 0 0 16px; }
+#card label { display: block; font-size: .85rem; font-weight: 600; margin: 12px 0 0; }
+#card input[type=text], #card input[type=password], #card input[type=email], #card input:not([type]) { width: 100%; margin-top: 5px; padding: 11px 12px; font: inherit; border: 1px solid rgba(20,33,61,.22); border-radius: 10px; background: rgba(255,255,255,.9); color: var(--ink); }
+input:focus, button:focus-visible { outline: 3px solid rgba(201,162,75,.65); outline-offset: 1px; }
+.roles { display: flex; flex-wrap: wrap; gap: 6px; }
+.roles label { margin: 0; }
+.roles input { position: absolute; opacity: 0; }
+.roles span { display: inline-block; padding: 7px 11px; border-radius: 999px; border: 1px solid rgba(20,33,61,.25); font-size: .8rem; cursor: pointer; background: rgba(255,255,255,.6); }
+.roles input:checked + span { background: var(--ink); color: #fff; border-color: var(--ink); }
+.roles input:focus-visible + span { outline: 3px solid rgba(201,162,75,.65); }
+.pw { position: relative; } .pw button { position: absolute; right: 6px; top: 11px; border: 0; background: none; color: var(--blue); font-weight: 600; cursor: pointer; }
+.cap { display: flex; align-items: center; gap: 10px; } .cap b { white-space: nowrap; } .cap button { border: 0; background: none; color: var(--blue); cursor: pointer; font-weight: 600; }
+.cap input { margin-top: 0; }
+#err, #rmsg { min-height: 1.3em; margin: 10px 0 0; color: var(--brick); font-size: .88rem; font-weight: 600; }
+#rmsg { color: var(--blue); }
+.primary { width: 100%; margin-top: 8px; padding: 13px; font: 700 1rem inherit; font-family: inherit; color: #fff; background: var(--ink); border: 0; border-radius: 10px; cursor: pointer; box-shadow: 0 3px 0 var(--gold); }
+.primary:disabled { opacity: .7; } .primary:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--gold); }
+.link { border: 0; background: none; color: var(--blue); font: inherit; font-size: .88rem; cursor: pointer; margin-top: 10px; padding: 0; }
+[hidden] { display: none !important; }
+@media (max-width: 900px) {
+  .stage { grid-template-columns: 1fr; align-items: end; padding: 0 14px 14px; overflow-y: auto; }
+  .brand { position: fixed; top: 0; left: 0; padding: 16px; } .brand p { display: none; }
+  .card { padding: 20px; border-radius: 20px; }
+}
+
+#portal{position:fixed;inset:0;background:#eaf0f6;display:none;grid-template-columns:200px 1fr;opacity:0;overflow:auto;z-index:5}
+#portal .sd{background:#fff;border-right:1px solid #dde4ee;padding:18px 12px}
+#portal .sd b{display:block;font:600 1.05rem Fraunces,serif;padding:0 8px 12px;border-bottom:2px solid #C9A24B;margin-bottom:10px}
+#portal .sd a{display:block;padding:8px;border-radius:8px;font-size:.9rem;color:#14213D}#portal .sd a.on{background:#1F4E8C;color:#fff}
+#portal .mn{padding:22px;min-width:0}#portal h2{font:600 1.5rem Fraunces,serif;margin:0 0 16px}
+#portal .g{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:14px}
+#portal .c{background:#fff;border:1px solid #dde4ee;border-radius:16px 16px 16px 4px;padding:16px;box-shadow:0 16px 34px rgba(20,33,61,.13);transition:transform .2s}
+#portal .c span{color:#5b667a;font-size:.8rem;display:block}#portal .c b{font:600 1.8rem Fraunces,serif}
+#portal .ch{perspective:900px}#portal canvas{transform:rotateX(5deg) rotateY(-3deg);filter:drop-shadow(0 12px 10px rgba(20,33,61,.25))}
+#portal button{margin-top:12px;padding:9px 14px;border:0;border-radius:9px;background:#14213D;color:#fff;font:600 .9rem inherit;font-family:inherit;cursor:pointer}
+@media(max-width:700px){#portal{grid-template-columns:1fr}#portal .sd{display:none}}
+#pt{--bg:#eaf0f6;--surf:rgba(255,255,255,.78);--ink:#14213D;--muted:#5b667a;--acc:#1F4E8C;--gold:#C9A24B;--line:rgba(20,33,61,.13);--bad:#9C3D2E;--ok:#2f7a4f;--sh:0 16px 34px rgba(20,33,61,.14);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){#pt:not([data-theme=light]){--bg:#0d1626;--surf:rgba(24,38,64,.7);--ink:#e8eef7;--muted:#9aa9c2;--acc:#6FA8E8;--gold:#D7B35F;--line:rgba(232,238,247,.14);--bad:#e08a7a;--ok:#6fcf97;--sh:0 16px 34px rgba(0,0,0,.45)}}
+#pt[data-theme=dark]{--bg:#0d1626;--surf:rgba(24,38,64,.7);--ink:#e8eef7;--muted:#9aa9c2;--acc:#6FA8E8;--gold:#D7B35F;--line:rgba(232,238,247,.14);--bad:#e08a7a;--ok:#6fcf97;--sh:0 16px 34px rgba(0,0,0,.45)}
+#pt *{box-sizing:border-box}
+#pt{scroll-padding-top:env(safe-area-inset-top,0px)}
+#pt{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Public Sans",system-ui,sans-serif}
+#pt #bg{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+#pt .app{position:relative;z-index:1;display:grid;grid-template-columns:220px 1fr;min-height:100vh}
+#pt aside{position:sticky;top:0;height:100vh;padding:18px 12px;background:var(--surf);backdrop-filter:blur(14px);border-right:1px solid var(--line)}
+#pt .logo{font:600 1.1rem Fraunces,Georgia,serif;padding:2px 10px 12px;border-bottom:2px solid var(--gold);margin-bottom:10px}
+#pt nav button{display:block;width:100%;text-align:left;padding:9px 10px;margin-bottom:2px;border:0;border-radius:8px;background:none;color:var(--ink);font:inherit;cursor:pointer;transition:transform .15s,background .15s}
+#pt nav button:hover{background:var(--line);transform:translateX(4px)}
+#pt nav button.on{background:var(--acc);color:#fff}
+#pt .main{min-width:0}
+#pt header{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 22px;background:var(--surf);backdrop-filter:blur(14px);border-bottom:1px solid var(--line);position:sticky;top:env(safe-area-inset-top,0px);z-index:5}
+#pt header h1{font:600 1.3rem Fraunces,Georgia,serif;margin:0;flex:1;min-width:120px}
+#pt .seg{display:flex;gap:4px;flex-wrap:wrap}
+#pt .seg button,#pt .btn{padding:7px 12px;border:1px solid var(--acc);border-radius:999px;background:transparent;color:var(--acc);font:600 .82rem inherit;font-family:inherit;cursor:pointer}
+#pt .seg button.on,#pt .btn.fill{background:var(--acc);color:#fff}
+#pt .btn{border-radius:9px}
+#pt .btn.bad{background:var(--bad);border-color:var(--bad);color:#fff}
+#pt .btn:focus-visible,#pt .seg button:focus-visible,#pt nav button:focus-visible,#pt input:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
+#pt #view{padding:22px;max-width:1200px}
+#pt .g{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));margin-bottom:16px}
+#pt .g.w{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+#pt .c{background:var(--surf);backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:16px 16px 16px 4px;padding:16px;box-shadow:var(--sh);transition:transform .2s ease-out;margin-bottom:16px}
+#pt .g .c{margin-bottom:0}
+#pt .st span{display:block;color:var(--muted);font-size:.8rem}
+#pt .st b{font:600 2rem Fraunces,Georgia,serif}
+#pt .c h3{margin:0 0 10px;font-size:1rem}
+#pt .ch canvas{transform:perspective(900px) rotateX(5deg) rotateY(-3deg);filter:drop-shadow(0 12px 10px rgba(20,33,61,.25));transition:transform .4s}
+#pt .ch:hover canvas{transform:none}
+#pt .sc{overflow-x:auto}
+#pt table{width:100%;border-collapse:collapse;font-size:.9rem}
+#pt th{text-align:left;font-size:.78rem;color:var(--muted);padding:8px;border-bottom:2px solid var(--gold);white-space:nowrap}
+#pt td{padding:8px;border-bottom:1px solid var(--line);vertical-align:middle}
+#pt input.t,#pt textarea.t{width:100%;min-width:110px;padding:6px 8px;font:inherit;color:var(--ink);background:var(--surf);border:1px solid var(--line);border-radius:8px}
+#pt .tag{padding:2px 9px;border-radius:99px;font-size:.75rem;font-weight:700;background:var(--line)}
+#pt .tag.ok{color:var(--ok)}
+#pt .tag.bad{color:var(--bad)}
+#pt .muted{color:var(--muted)}
+#pt .bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+#pt #toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translate(-50%,30px);opacity:0;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:9;transition:.3s;max-width:90%}
+#pt #toast.on{opacity:1;transform:translate(-50%,0)}
+#pt .idc{width:100%;max-width:420px;border-radius:16px;overflow:hidden;background:#f6f9fc;color:#14213D;box-shadow:var(--sh);transition:transform .2s}
+#pt .idc .hd{background:#14213D;color:#fff;padding:14px 16px;border-bottom:5px solid #C9A24B}
+#pt .idc .hd b{font:600 1.1rem Fraunces,serif;display:block}
+#pt .idc .hd small{color:#E9D8B4}
+#pt .idc .bd{display:flex;gap:14px;padding:16px}
+#pt .ph{width:84px;height:104px;border:2px solid #14213D;display:grid;place-items:center;font-size:.7rem;flex:none}
+#pt .idc dl{margin:0;font-size:.8rem}
+#pt .idc dt{color:#6b6b6b;font-size:.7rem}
+#pt .idc dd{margin:0 0 6px;font-weight:700}
+#pt #qr{margin-left:auto;flex:none;background:#fff;padding:4px;line-height:0}
+@media(max-width:820px){#pt .app{grid-template-columns:1fr}
+#pt aside{position:static;height:auto;display:flex;flex-direction:column;border-right:0;border-bottom:1px solid var(--line)}
+#pt nav{display:flex;gap:4px;overflow-x:auto}
+#pt nav button{width:auto;white-space:nowrap;margin:0}
+#pt #view{padding:14px}}
+@media(prefers-reduced-motion:reduce){#pt *{transition:none!important}}
+#pt #modal{position:fixed;inset:0;background:rgba(10,20,40,.55);display:grid;place-items:center;z-index:20;padding:14px}
+#pt #modal[hidden]{display:none}
+#pt .mbox{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:18px;max-width:660px;width:100%;max-height:88vh;overflow:auto;box-shadow:var(--sh)}
+#pt .doc{background:#fff;color:#14213D;padding:16px;border-radius:8px;border:1px solid #dde4ee;margin-bottom:10px}
+#pt .doc h4{margin:0 0 4px;font:600 1.1rem Fraunces,serif}
+#pt .doc .muted,#pt .doc th{color:#5b667a}
+#pt .doc td,#pt .doc th{border-color:#dde4ee}
+#pt .doc p{margin:6px 0}
+#pt{position:fixed;inset:0;overflow:auto;z-index:10}
+#adm{position:fixed;inset:0;z-index:30;background:rgba(10,20,40,.6);display:grid;place-items:center;padding:14px;overflow:auto}
+#adm[hidden]{display:none}
+.ovc{position:relative;background:#f7fafd;color:#14213D;border-radius:18px;padding:24px;width:min(640px,100%);max-height:92vh;overflow:auto;box-shadow:0 30px 70px rgba(0,0,0,.4)}
+.ovc h2{font:600 1.5rem Fraunces,serif;margin:0 0 4px}.ovc .x{position:absolute;right:14px;top:14px;border:0;background:#14213D;color:#fff;border-radius:8px;padding:6px 12px;cursor:pointer}
+.ovc label{display:block;font-size:.82rem;font-weight:600;margin-top:10px}.ovc input,.ovc select{width:100%;margin-top:4px;padding:10px;font:inherit;border:1px solid rgba(20,33,61,.25);border-radius:9px;background:#fff}
+.ovc .g2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.ovc .e{color:#9C3D2E;font-size:.75rem;min-height:1em}.ovc .b2{margin-top:14px;padding:11px 18px;border:0;border-radius:9px;background:#14213D;color:#fff;font:700 .95rem inherit;font-family:inherit;cursor:pointer}
+.ovc .m{color:#56627a;font-size:.85rem}.ovc .bd{display:inline-block;padding:2px 10px;border-radius:99px;background:#e3ecf7;font-weight:700;font-size:.78rem}
+@media(max-width:560px){.ovc .g2{grid-template-columns:1fr}}
+</style></head><body>
+<canvas id="scene" aria-hidden="true"></canvas><div id="flash"></div>
+<main class="stage">
+  <section class="brand"><h1>National University</h1><p>Admissions, attendance, results and fees in one place.</p></section>
+  <section class="card" id="card">
+    <form id="loginForm">
+      <h2>Sign in</h2>
+      <div class="roles" role="radiogroup" aria-label="Sign in as">
+        <label><input type="radio" name="role" value="admin"><span>Admin</span></label><label><input type="radio" name="role" value="teacher"><span>Teacher</span></label><label><input type="radio" name="role" value="student" checked><span>Student</span></label><label><input type="radio" name="role" value="accounts"><span>Accounts Officer</span></label><label><input type="radio" name="role" value="exam"><span>Exam Controller</span></label>
+      </div>
+      <label>Username or roll number<input type="text" name="username" value="student1" required></label>
+      <label>Password<span class="pw"><input type="password" name="password" value="Pass@1234" required><button type="button" id="togglePw">Show</button></span></label>
+      <label>Captcha<span class="cap"><b id="capQ"></b><input type="text" name="captcha" inputmode="numeric" required aria-label="Captcha answer"><button type="button" id="capRefresh">New</button></span></label>
+      <p id="err" role="alert"></p>
+      <button class="primary" id="go">Sign in</button>
+      <div style="display:flex;gap:16px;flex-wrap:wrap"><button type="button" class="link" id="forgot">Forgot password?</button><button type="button" class="link" id="applyBtn">Apply for admission</button><button type="button" class="link" id="trackBtn">Track application</button></div>
+      <p style="font-size:.78rem;color:#56627a;margin:10px 0 0">Demo: pick a role, solve the captcha and press Sign in.</p>
+    </form>
+    <form id="resetForm" hidden>
+      <h2>Reset password</h2>
+      <label>Registered email<input type="email" name="email" required></label>
+      <button type="button" class="primary" id="sendOtp">Send code</button>
+      <div id="step2" hidden>
+        <label>6-digit code<input type="text" name="otp" inputmode="numeric"></label>
+        <label>New password (8+ characters)<input type="password" name="pw" autocomplete="new-password"></label>
+        <button class="primary">Change password</button>
+      </div>
+      <p id="rmsg" style="color:#1F4E8C;font-weight:600;font-size:.88rem;min-height:1.3em"></p>
+      <button type="button" class="link" id="back">Back to sign in</button>
+    </form>
+  </section>
+</main>
+<div id="pt" style="display:none">
+<canvas id="bg" aria-hidden="true"></canvas>
+<div class="app">
+ <aside><div class="logo">National University</div><nav id="nav"></nav></aside>
+ <div class="main">
+  <header><h1 id="ttl">Dashboard</h1><div class="seg" id="roles" role="group" aria-label="Preview as"></div><button class="btn" id="theme" type="button">Theme</button><button class="btn fill" id="out" type="button">Sign out</button></header>
+  <section id="view"></section>
+ </div>
+</div>
+<div id="toast" role="status"></div>
+<div id="modal" hidden><div class="mbox" role="dialog" aria-modal="true" aria-labelledby="mt"><div class="bar"><b id="mt"></b><span style="flex:1"></span><button class="btn fill" id="mx" type="button">Close</button></div><div id="mb"></div></div></div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>/* 3D campus for the login page (Three.js r128 + GSAP).
+   Building: main block, wings, portico with pillars, pediment, steps, clock tower (live clock),
+   double doors, trees, fountain (particle water), moving clouds, floating dust.
+   Idle: slow orbit + mouse parallax.  Campus.flyThrough(cb): camera flies through the open doors. */
+(function () {
+  const canvas = document.getElementById('scene');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const small = innerWidth < 700;
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: !small });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, small ? 1.25 : 2));
+  renderer.shadowMap.enabled = !small;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+  const scene = new THREE.Scene();
+  // day-sky gradient as background
+  const sc = document.createElement('canvas'); sc.width = 2; sc.height = 256;
+  const g = sc.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 256);
+  gr.addColorStop(0, '#3f7cc0'); gr.addColorStop(.55, '#a7cdea'); gr.addColorStop(1, '#f1e4c4');
+  g.fillStyle = gr; g.fillRect(0, 0, 2, 256);
+  scene.background = new THREE.CanvasTexture(sc);
+  scene.fog = new THREE.Fog(0xe3dcc6, 70, 190);
+
+  const camera = new THREE.PerspectiveCamera(small ? 62 : 48, innerWidth / innerHeight, .1, 500);
+
+  // lights
+  scene.add(new THREE.HemisphereLight(0xcfe4ff, 0x6a8a4a, .8));
+  const sun = new THREE.DirectionalLight(0xfff0d2, 1.05);
+  sun.position.set(-30, 45, 38); sun.castShadow = !small;
+  sun.shadow.mapSize.set(1024, 1024);
+  Object.assign(sun.shadow.camera, { left: -50, right: 50, top: 50, bottom: -50, near: 1, far: 140 });
+  scene.add(sun);
+  const doorLight = new THREE.PointLight(0xffc977, 0, 24); doorLight.position.set(0, 3.6, 3); scene.add(doorLight);
+
+  // materials
+  const M = (c, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: .85, metalness: 0 }, o));
+  const stone = M(0xe4d2a6), stoneD = M(0xc7b184), white = M(0xf3eee2), roof = M(0x7b3f2e, { roughness: .7 });
+  const glass = M(0x2b4d70, { metalness: .5, roughness: .25, emissive: 0x0b1b2c }), gold = M(0xc9a24b, { metalness: .6, roughness: .35 });
+  const add = (geo, mat, x, y, z, parent = scene, shadow = true) => {
+    const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z);
+    m.castShadow = shadow && !small; m.receiveShadow = true; parent.add(m); return m;
+  };
+  const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+
+  // ground, path, plaza
+  const lawn = add(new THREE.PlaneGeometry(500, 500), M(0x6f9f58), 0, 0, 0); lawn.rotation.x = -Math.PI / 2; lawn.castShadow = false;
+  const path = add(new THREE.PlaneGeometry(6, 40), M(0xd9cdb0), 0, .03, 30); path.rotation.x = -Math.PI / 2;
+  const plaza = add(new THREE.CircleGeometry(9, 48), M(0xe0d5ba), 0, .04, 24); plaza.rotation.x = -Math.PI / 2;
+
+  // main block + wings
+  add(box(26.4, 1.2, 8.4), stoneD, 0, .6, 0);
+  add(box(26, 9, 8), stone, 0, 4.5, 0);
+  add(box(27, .7, 9), stoneD, 0, 9.3, 0);
+  [-1, 1].forEach(s => {
+    add(box(14, 7, 7), stone, s * 20, 3.5, .5);
+    add(box(15, .6, 8), stoneD, s * 20, 7.3, .5);
+    add(new THREE.CylinderGeometry(0, 1.6, 2.4, 4), roof, s * 25.5, 8.8, .5).rotation.y = Math.PI / 4;
+  });
+  // windows
+  const win = (x, y, z) => add(box(1.1, 1.9, .2), glass, x, y, z, scene, false);
+  for (let i = -5; i <= 5; i++) { const x = i * 2.2; if (Math.abs(x) < 5) continue; win(x, 3.2, 4.05); win(x, 6.6, 4.05); }
+  [-1, 1].forEach(s => { for (let i = -2; i <= 2; i++) { win(s * 20 + i * 2.6, 2.8, 4.05); win(s * 20 + i * 2.6, 5.4, 4.05); } });
+
+  // steps + portico
+  for (let k = 0; k < 4; k++) {
+    const zf = 11.5 - 1.1 * k, d = zf - 3.5;
+    add(box(12.6, .3, d), stoneD, 0, .15 + .3 * k, (zf + 3.5) / 2);
+  }
+  const cols = [-4.5, -2.7, -.9, .9, 2.7, 4.5];
+  cols.forEach(x => {
+    add(box(1.4, .35, 1.4), white, x, 1.4, 7.2);
+    add(new THREE.CylinderGeometry(.5, .55, 7, 20), white, x, 5.1, 7.2);
+    add(box(1.3, .35, 1.3), white, x, 8.75, 7.2);
+  });
+  add(box(12.6, 1, 4.6), white, 0, 9.5, 5.8);
+  const tri = new THREE.Shape(); tri.moveTo(-6.3, 0); tri.lineTo(6.3, 0); tri.lineTo(0, 2.8); tri.closePath();
+  const ped = add(new THREE.ExtrudeGeometry(tri, { depth: 4.2, bevelEnabled: false }), white, 0, 10, 3.7);
+  add(new THREE.CircleGeometry(.7, 24), gold, 0, 10.9, 7.93, scene, false);
+
+  // double doors (open on fly-through)
+  add(box(3.2, 4.8, .2), gold, 0, 3.6, 4.02, scene, false);
+  const interior = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 4.4), new THREE.MeshBasicMaterial({ color: 0xffd9a0 }));
+  interior.position.set(0, 3.5, 4.14); scene.add(interior);
+  const leaf = (sx) => {
+    const grp = new THREE.Group(); grp.position.set(sx * 1.4, 3.5, 4.25); scene.add(grp);
+    const geo = box(1.4, 4.4, .15); geo.translate(-sx * .7, 0, 0);
+    add(geo, M(0x5a3a22), 0, 0, 0, grp); return grp;
+  };
+  const doorL = leaf(-1), doorR = leaf(1);
+
+  // clock tower
+  add(box(4.6, 8, 4.6), stone, 0, 13.3, 0);
+  add(box(5.4, .6, 5.4), stoneD, 0, 17.6, 0);
+  const cone = add(new THREE.ConeGeometry(4, 4.6, 4), roof, 0, 20.2, 0); cone.rotation.y = Math.PI / 4;
+  add(new THREE.CylinderGeometry(.08, .12, 2.2, 8), gold, 0, 23.5, 0);
+  const cc = document.createElement('canvas'); cc.width = cc.height = 256; const cx = cc.getContext('2d');
+  cx.fillStyle = '#f7f3e8'; cx.beginPath(); cx.arc(128, 128, 124, 0, 7); cx.fill();
+  cx.strokeStyle = '#14213D'; cx.lineWidth = 8; cx.stroke(); cx.fillStyle = '#14213D'; cx.font = 'bold 26px serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle';
+  for (let i = 1; i <= 12; i++) cx.fillText(i, 128 + 96 * Math.sin(i * Math.PI / 6), 128 - 96 * Math.cos(i * Math.PI / 6));
+  const face = add(new THREE.CircleGeometry(1.7, 48), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cc) }), 0, 14.6, 2.32, scene, false);
+  const hand = (len, w) => { const gm = box(w, len, .06); gm.translate(0, len / 2, 0); const m = new THREE.Mesh(gm, M(0x14213D)); m.position.set(0, 14.6, 2.38); scene.add(m); return m; };
+  const hHand = hand(.95, .13), mHand = hand(1.4, .09);
+
+  // trees
+  const trees = [];
+  const tree = (x, z, s) => {
+    const t = new THREE.Group(); t.position.set(x, 0, z); scene.add(t);
+    add(new THREE.CylinderGeometry(.22 * s, .32 * s, 2 * s, 8), M(0x6b4a2f), 0, s, 0, t);
+    const lm = M(0x3f7d3a + (Math.random() * 0x0a1408 | 0), { flatShading: true });
+    add(new THREE.IcosahedronGeometry(1.5 * s, 0), lm, 0, 2.7 * s, 0, t);
+    add(new THREE.IcosahedronGeometry(1.1 * s, 0), lm, .5 * s, 3.7 * s, .2 * s, t);
+    t.userData.p = Math.random() * 6; trees.push(t);
+  };
+  for (let z = 13; z <= 46; z += 5.5) { tree(-6.5, z, 1 + Math.random() * .25); tree(6.5, z, 1 + Math.random() * .25); }
+  for (let i = 0; i < 26; i++) { const sx = Math.random() < .5 ? -1 : 1; tree(sx * (16 + Math.random() * 34), 8 + Math.random() * 38, .9 + Math.random() * .8); }
+  for (let i = 0; i < 14; i++) tree((Math.random() - .5) * 120, -12 - Math.random() * 40, 1.2 + Math.random());
+
+  // fountain
+  add(new THREE.CylinderGeometry(4, 4.2, .8, 32), stoneD, 0, .4, 24);
+  const water = add(new THREE.CylinderGeometry(3.6, 3.6, .1, 32), new THREE.MeshStandardMaterial({ color: 0x6fb8e8, transparent: true, opacity: .85, roughness: .1 }), 0, .78, 24, scene, false);
+  add(new THREE.CylinderGeometry(.35, .5, 2.2, 12), white, 0, 1.6, 24);
+  add(new THREE.CylinderGeometry(1.2, .3, .5, 16), white, 0, 2.7, 24);
+  const NW = 160, wp = new Float32Array(NW * 3), wt = Array.from({ length: NW }, () => ({ t: Math.random() * 1.1, a: Math.random() * 6.28 }));
+  const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.BufferAttribute(wp, 3));
+  scene.add(new THREE.Points(wg, new THREE.PointsMaterial({ color: 0xcfeaff, size: .16, transparent: true, opacity: .9 })));
+
+  // clouds
+  const clouds = [];
+  for (let i = 0; i < 8; i++) {
+    const c = new THREE.Group(), mat = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: .93, fog: false });
+    for (let j = 0; j < 5; j++) { const s = new THREE.Mesh(new THREE.SphereGeometry(3 + Math.random() * 3, 12, 10), mat); s.position.set(j * 4 - 8 + Math.random() * 2, Math.random() * 2, Math.random() * 3); s.scale.y = .6; c.add(s); }
+    c.position.set(Math.random() * 200 - 100, 32 + Math.random() * 16, -30 - Math.random() * 70); c.userData.v = .25 + Math.random() * .5; scene.add(c); clouds.push(c);
+  }
+
+  // floating dust / pollen
+  const ND = 220, dp = new Float32Array(ND * 3);
+  for (let i = 0; i < ND; i++) { dp[i * 3] = (Math.random() - .5) * 80; dp[i * 3 + 1] = Math.random() * 22; dp[i * 3 + 2] = (Math.random() - .5) * 80 + 10; }
+  const dg = new THREE.BufferGeometry(); dg.setAttribute('position', new THREE.BufferAttribute(dp, 3));
+  scene.add(new THREE.Points(dg, new THREE.PointsMaterial({ color: 0xfff1c9, size: .14, transparent: true, opacity: .65 })));
+
+  // camera state
+  const look = new THREE.Vector3(0, 8, 0);
+  const px = { x: 0, y: 0 }, mouse = { x: 0, y: 0 };
+  addEventListener('pointermove', e => { mouse.x = e.clientX / innerWidth - .5; mouse.y = e.clientY / innerHeight - .5; });
+  const fly = { x: 0, y: 10, z: 40, lx: 0, ly: 8, lz: 0 };
+  let mode = 'idle';
+
+  function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
+  addEventListener('resize', resize); resize();
+
+  const clock = new THREE.Clock();
+  function frame() {
+    if (window.__stopScene) return;
+    const t = clock.getElapsedTime(), dt = Math.min(clock.getDelta(), .05);
+    if (!reduce) {
+      trees.forEach(tr => { tr.rotation.z = Math.sin(t * .8 + tr.userData.p) * .012; });
+      clouds.forEach(c => { c.position.x += c.userData.v * .03; if (c.position.x > 110) c.position.x = -110; });
+      for (let i = 0; i < ND; i++) { dp[i * 3 + 1] += .004; dp[i * 3] += Math.sin(t + i) * .003; if (dp[i * 3 + 1] > 22) dp[i * 3 + 1] = 0; }
+      dg.attributes.position.needsUpdate = true;
+      wt.forEach((p, i) => { p.t += .012; if (p.t > 1.1) { p.t = 0; p.a = Math.random() * 6.28; } const r = p.t * 2.8; wp[i * 3] = Math.cos(p.a) * r; wp[i * 3 + 1] = 2.9 + 4.2 * p.t - 5.4 * p.t * p.t; wp[i * 3 + 2] = 24 + Math.sin(p.a) * r; });
+      wg.attributes.position.needsUpdate = true;
+    }
+    const d = new Date();   // live clock
+    mHand.rotation.z = -(d.getMinutes() + d.getSeconds() / 60) * Math.PI / 30;
+    hHand.rotation.z = -((d.getHours() % 12) + d.getMinutes() / 60) * Math.PI / 6;
+
+    if (mode === 'idle') {
+      px.x += (mouse.x - px.x) * .04; px.y += (mouse.y - px.y) * .04;
+      const a = reduce ? 0 : Math.sin(t * .12) * .42, R = small ? 52 : 40;
+      camera.position.set(Math.sin(a) * R + px.x * 6, 9 + (small ? 3 : 0) - px.y * 3 + Math.sin(t * .2) * .5, Math.cos(a) * R + 6);
+      look.set(small ? 0 : 6, 8, 0);   // building sits left of the card on desktop
+    } else {
+      camera.position.set(fly.x, fly.y, fly.z); look.set(fly.lx, fly.ly, fly.lz);
+    }
+    camera.lookAt(look);
+    renderer.render(scene, camera);
+    requestAnimationFrame(frame);
+  }
+  frame();
+
+  window.Campus = {
+    flyThrough(done) {
+      const flash = document.getElementById('flash');
+      Object.assign(fly, { x: camera.position.x, y: camera.position.y, z: camera.position.z, lx: look.x, ly: look.y, lz: look.z });
+      mode = 'fly';
+      if (reduce || !window.gsap) { done && done(); return; }
+      const tl = gsap.timeline({ onComplete: () => done && done() });
+      tl.to(fly, { x: 0, y: 6, z: 30, lx: 0, ly: 6, lz: 0, duration: 1.3, ease: 'power2.inOut' })
+        .to(fly, { y: 3.8, z: 14, ly: 4, duration: 1.5, ease: 'power1.inOut' })
+        .to(doorL.rotation, { y: 1.5, duration: 1.1, ease: 'power2.out' }, '-=.6')
+        .to(doorR.rotation, { y: -1.5, duration: 1.1, ease: 'power2.out' }, '<')
+        .to(doorLight, { intensity: 2.5, duration: 1 }, '<')
+        .to(fly, { y: 3.6, z: 5, ly: 3.6, lz: -10, duration: 1.4, ease: 'power2.in' }, '-=.4')
+        .to(flash, { opacity: 1, duration: .6, ease: 'power1.in' }, '-=.6');
+    }
+  };
+})();
+</script>
+<script>
+/*LOCAL*//* Offline fallback: if the Python server is not running, the portal still works and saves data in this browser. */
+(function(){
+const realFetch=window.fetch.bind(window),LS={g:(k,d)=>{try{return JSON.parse(localStorage.getItem('np_'+k))??d}catch(e){return d}},s:(k,v)=>localStorage.setItem('np_'+k,JSON.stringify(v))};
+const hash=s=>{let a=5381,b=52711;for(const c of s+'|nu'){a=(a*33^c.charCodeAt(0))>>>0;b=(b*31+c.charCodeAt(0))>>>0}return a.toString(36)+b.toString(36)};
+const DEF='Pass@1234',RU=[['admin','Admin Office','admin'],['teacher1','Sara Khan','teacher'],['student1','Ali Hassan','student'],['accounts','Accounts Officer','accounts'],['exam','Exam Controller','exam']];
+const R=(o,st)=>new Response(JSON.stringify(o),{status:st||200,headers:{'Content-Type':'application/json'}});
+const users=()=>{let u=LS.g('users',null);if(!u){u={};RU.forEach(([n,nm,r])=>u[n]={pw:hash(DEF),name:nm,role:r});LS.s('users',u)}return u};
+const sync=st=>{const u=users();(st.students||[]).forEach(s=>{if(s.u){u[s.u.toLowerCase()]=u[s.u.toLowerCase()]||{pw:hash(DEF),role:'student'};u[s.u.toLowerCase()].name=s.a[1]}});
+ ((st.DB||{}).teachers||[]).forEach(t=>{if(t.id){const k=t.id.toLowerCase();u[k]=u[k]||{pw:hash(DEF),role:'teacher'};u[k].name=t.name||t.id}});LS.s('users',u)};
+const me=h=>{try{const t=JSON.parse(atob((h.Authorization||'').slice(7)));return t.exp>Date.now()?t:null}catch(e){return null}};
+const own=(st,u)=>(st.students||[]).find(s=>String(s.u||'').toLowerCase()===u);
+const view=(st,u)=>{const m=own(st,u),roll=m&&m.a[0],v=JSON.parse(JSON.stringify(st));v.students=m?[m]:[];v.applicants=[];v.att={};const d=v.DB=v.DB||{};
+ const f={};Object.keys(d.fees||{}).forEach(k=>{if(k===roll)f[k]=d.fees[k]});d.fees=f;d.mails=[];d.sal={};v.rech=(v.rech||[]).filter(r=>r&&r[0]===roll);return v};
+async function handle(path,o){const H=o.headers||{},m=(o.method||'GET').toUpperCase(),body=typeof o.body==='string'?JSON.parse(o.body):o.body;
+ if(path==='/api/login'){const n=String(body.username||'').trim().toLowerCase(),U=users();let k=n;
+  if(!U[k]){const st=(LS.g('state',{}).state||{}).students||[];const s=st.find(s=>s.a[0].toLowerCase()===n&&s.u);if(s)k=s.u.toLowerCase()}
+  const u=U[k];if(!u||u.pw!==hash(String(body.password||''))||(body.role&&u.role!==body.role))return R({error:'Wrong username, password or role.'},401);
+  return R({token:btoa(JSON.stringify({user:k,role:u.role,exp:Date.now()+8*36e5})),user:{name:u.name,role:u.role},username:k})}
+ if(path==='/api/state'){const t=me(H);if(!t)return R({error:'Please sign in.'},401);const S=LS.g('state',{version:0,state:null}),pubs=LS.g('pubs',[]);
+  if(m==='GET'){if(!S.state)return R({version:S.version,state:null,pending:pubs});if(pubs.length){const have=new Set((S.state.applicants||[]).map(a=>a[5]));(S.state.applicants=S.state.applicants||[]).push(...pubs.filter(a=>!have.has(a[5])));LS.s('pubs',[]);S.version++;LS.s('state',S)}
+   return R({version:S.version,state:t.role==='student'?view(S.state,t.user):S.state})}
+  let nw=body.state;if(!nw||!Array.isArray(nw.students))return R({error:'Invalid data.'},400);if(body.version!==S.version)return R({error:'Data changed elsewhere.',version:S.version},409);
+  if(t.role==='student'){const mm=S.state&&own(S.state,t.user);if(!mm)return R({error:'You do not have access to this.'},403);const roll=mm.a[0],mine=(nw.rech||[]).filter(r=>r&&r[0]===roll);
+   nw=JSON.parse(JSON.stringify(S.state));nw.rech=(S.state.rech||[]).filter(r=>r[0]!==roll).concat(mine)}
+  S.version++;S.state=nw;try{LS.s('state',S)}catch(e){return R({error:'Browser storage is full.'},507)}sync(nw);return R({version:S.version})}
+ if(path==='/api/next-id'){const st=(LS.g('state',{}).state||{}),n=Math.max(+((st.DB||{}).n)||0,LS.g('appn',1045));LS.s('appn',n+1);return R({id:'RU-APP-'+n})}
+ if(path==='/api/apply'){const row=body.row;if(!Array.isArray(row)||row.length<10||!row[0]||!(row[1]>=0&&row[1]<=100)||!/^RU-APP-\d+$/.test(row[5]))return R({error:'Invalid application.'},400);
+  row[7]='Under review';const p=LS.g('pubs',[]);p.push(row);try{LS.s('pubs',p)}catch(e){return R({error:'Browser storage is full.'},507)}return R({ok:true})}
+ if(path.startsWith('/api/track/')){const id=decodeURIComponent(path.slice(11)).trim().toLowerCase(),pool=((LS.g('state',{}).state||{}).applicants||[]).concat(LS.g('pubs',[])),a=pool.find(a=>String(a[5]).toLowerCase()===id);return a?R(a.slice(0,10)):R({error:'Not found.'},404)}
+ if(path==='/api/upload'){const f=body.get('file');if(!f||!/\.(jpe?g|png|pdf)$/i.test(f.name))return R({error:'Only JPG, PNG or PDF files.'},400);if(f.size>5*1024*1024)return R({error:'File is over 5 MB.'},400);
+  const url=await new Promise(r=>{if(f.size>400*1024)return r(URL.createObjectURL(f));const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(f)});return R({url:'',name:f.name,data:url})}
+ return R({error:'Not available offline.'},404)}
+window.__offline=false;
+window.fetch=async function(u,o){o=o||{};const s=String(u),i=s.indexOf('/api/');if(i<0)return realFetch(u,o);const path=s.slice(i);
+ if(!window.__offline){try{const c=new AbortController(),t=setTimeout(()=>c.abort(),2500),r=await realFetch(u,Object.assign({},o,{signal:c.signal}));clearTimeout(t);return r}catch(e){window.__offline=true;badge()}}
+ const r=await handle(path.split('?')[0],o);if(path==='/api/upload'){const d=await r.clone().json();if(d.data)return R({url:'',name:d.name,data:d.data,_u:1})}return r};
+function badge(){const b=document.createElement('div');b.textContent='Offline mode: server not running. Data is saved in this browser only.';b.style.cssText='position:fixed;left:8px;bottom:8px;z-index:99999;background:#7a4b00;color:#fff;padding:6px 10px;border-radius:8px;font:12px system-ui';document.body.appendChild(b)}
+})();
+
+window.API_BASE=location.protocol==='file:'?'http://127.0.0.1:5000':'';
+window.DB={n:1045,cfg:{},mails:[],onmail:null,
+ applicants:[['Zara Ahmed',88.5,'BSCS',['CNIC','Marksheet','Photo'],'zara@example.com','RU-APP-1041','Lahore','Under review','',''],['Imran Ali',81.2,'BSSE',['CNIC','Marksheet'],'imran@example.com','RU-APP-1042','Islamabad','Under review','',''],['Noor Fatima',92.1,'BSCS',['CNIC','Marksheet','Photo'],'noor@example.com','RU-APP-1043','Faisalabad','Under review','',''],['Saad Khan',74,'BSCS',['CNIC'],'saad@example.com','RU-APP-1044','Lahore','Under review','','']]};
+try{DB.cfg=JSON.parse(localStorage.getItem('uni_email_cfg')||'{}')}catch(e){}
+DB.id=()=>'RU-APP-'+(DB.n++);
+DB.mail=async(to,subject,body)=>{const m={to,subject,body,t:new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}),st:'queued'};DB.mails.unshift(m);const c=DB.cfg;
+ if(c.sid&&c.tid&&c.key){try{const r=await fetch('https://api.emailjs.com/api/v1.0/email/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({service_id:c.sid,template_id:c.tid,user_id:c.key,template_params:{to_email:to,subject:subject,message:body}})});m.st=r.ok?'sent':'failed'}catch(e){m.st='failed'}}
+ DB.onmail&&DB.onmail();return m};
+</script>
+<script>
+window.startPortal=function(ROLE0){
+const PT=document.getElementById('pt');
+
+const $=s=>document.querySelector(s),reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const MENU={admin:['Dashboard','Admissions','Students','Teachers','ID cards','Timetable','Attendance','Marks','Date sheet','Re-checks','Fees','Salary','Reports','Notices','Alerts','Audit log','Settings'],teacher:['Dashboard','Timetable','Attendance','Marks','My salary','Notices'],student:['Dashboard','Profile','Course registration','Timetable','Results','Fees','ID card','Notices'],accounts:['Dashboard','Fees','Salary','Reports'],exam:['Dashboard','Date sheet','Marks','Re-checks','Reports']};
+const ROLE_NAMES={admin:'Admin',teacher:'Teacher',student:'Student',accounts:'Accounts',exam:'Exam'};
+let role=ROLE0,page='Dashboard',charts=[];
+let students=[['2026-BSCS-0001','Ali Hassan','BSCS',92],['2026-BSCS-0002','Fatima Noor','BSCS',88],['2026-BSCS-0003','Usman Tariq','BSCS',61],['2026-BSCS-0004','Ayesha Malik','BSCS',95],['2026-BSSE-0001','Hamza Sheikh','BSSE',79]];
+// Next free roll number: highest existing number + 1 (counting students repeats numbers after a delete)
+function nextRoll(prog){const pre='2026-'+prog+'-';return pre+String(Math.max(0,...students.filter(s=>s[0].startsWith(pre)).map(s=>+s[0].slice(pre.length)||0))+1).padStart(4,'0')}
+const COURSES=[['CS101','Programming Fundamentals',3,''],['CS102','Discrete Mathematics',3,''],['CS103','Applied Physics',3,''],['CS104','Islamic Studies',2,''],['CS201','Data Structures',3,'CS105']];
+let enrolled={CS101:1,CS102:1,CS103:1},rech=[['2026-BSCS-0003','CS102','Marks total looks low','pending'],['2026-BSCS-0002','CS103','Mid paper not counted','pending']],notes=[['Welcome to the new portal','Attendance, results and fees are now in one place.'],['Mid-term date sheet','The date sheet is available under Exams.']],cfg={min:75,credit:18,fine:50};
+let applicants=[['Zara Ahmed',88.5,'BSCS',['CNIC','Marksheet','Photo']],['Imran Ali',81.2,'BSSE',['CNIC','Marksheet']],['Noor Fatima',92.1,'BSCS',['CNIC','Marksheet','Photo']],['Saad Khan',74,'BSCS',['CNIC']]],prof={phone:'0300-1234567',address:'House 12, Model Town, Lahore'};
+const TEACH=[['Sara Khan',100000,20000,1],['Bilal Ahmed',100000,20000,0],['Hina Raza',120000,25000,2]];
+let papers=[['CS101','Mid','12 Jan','09:00','R-101'],['CS102','Mid','13 Jan','09:00','R-102'],['CS103','Mid','14 Jan','09:00','Lab-1'],['CS101','Final','20 Mar','09:00','R-101']];
+let att={};let audit=[];let challans=[{id:101,t:'Semester fee 1/2',amt:28000,due:'15 Dec',paid:true},{id:102,t:'Semester fee 2/2',amt:30000,due:'15 Jan',paid:false}];
+/* load saved data from the Flask server */
+if(window.__ST){const S=window.__ST,D=S.DB||{};
+ if(S.students)students=S.students.map(r=>{const x=Array.from(r.a);x.u=r.u;if(r.t!=null)x.t=r.t;if(r.p!=null)x.p=r.p;if(r.pf)x.pf=r.pf;return x});
+ if(S.applicants)DB.applicants=S.applicants;
+ ['teachers','fees','ex','sal','fid','uc','mails'].forEach(k=>{if(D[k]!=null)DB[k]=D[k]});if(D.n)DB.n=Math.max(DB.n,D.n);
+ if(S.att)att=S.att;if(S.enrolled)enrolled=S.enrolled;if(S.rech)rech=S.rech;if(S.papers)papers=S.papers;if(S.challans)challans=S.challans;if(S.cfg)cfg=S.cfg}
+const marks=[['CS101','Programming Fundamentals',3,[9,8,26,41]],['CS102','Discrete Mathematics',3,[8,9,22,36]],['CS103','Applied Physics',3,[7,6,19,30]]];
+const GR=[[85,'A',4],[80,'A-',3.7],[75,'B+',3.3],[70,'B',3],[65,'B-',2.7],[60,'C+',2.3],[55,'C',2],[50,'D',1],[0,'F',0]];
+const grade=t=>GR.find(g=>t>=g[0]);
+const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t.h);t.h=setTimeout(()=>t.classList.remove('on'),2600)};
+const log=(a,d)=>audit.unshift(new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+' - '+a+': '+d);
+const stat=(l,v)=>`<div class="c st" data-tilt><span>${l}</span><b data-n="${v}">${v}</b></div>`;
+const tbl=(h,rows)=>`<div class="sc"><table><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr>${rows}</table></div>`;
+
+const PAGES={
+ Dashboard(){
+  if(role==='admin')return `<div class="g">${stat('Students',students.length)}${stat('Teachers',12)}${stat('Fee collected (Rs)',1840000)}${stat('Fee pending (Rs)',420000)}</div>
+   <div class="g w"><div class="c ch"><h3>Students per program</h3><canvas id="c1" height="170"></canvas></div><div class="c ch"><h3>Fee status</h3><canvas id="c2" height="170"></canvas></div></div>`;
+  if(role==='accounts')return `<div class='g'>${stat('Collected (Rs)',1840000)}${stat('Pending (Rs)',420000)}${stat('Overdue challans',6)}</div><div class='c ch'><h3>Fee status</h3><canvas id=c2 height=140></canvas></div>`;
+  if(role==='exam')return `<div class='g'>${stat('Pending re-checks',rech.filter(r=>r[3]==='pending').length)}${stat('Marks not declared',14)}${stat('Upcoming papers',4)}</div><div class='c'><h3>Next paper</h3><p>CS101 Mid, 12 Jan, 09:00, R-101</p></div>`;
+  if(role==='teacher')return `<div class="g">${stat('Classes today',3)}${stat('Courses taught',2)}${stat('Marks not declared',14)}</div>
+   <div class="c"><h3>Today’s classes</h3>${tbl(['Time','Course','Section','Room'],[['09:00-10:30','CS101 Programming','BSCS-1A','R-101'],['11:00-12:30','CS101 Programming','BSCS-1B','R-102'],['14:00-15:30','CS201 Data Structures','BSCS-2A','Lab-1']].map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join('')}</tr>`).join(''))}</div>`;
+  return `<div class="g">${stat('CGPA',3.42)}${stat('Courses',3)}${stat('Fee due (Rs)',30000)}</div>
+   <div class="g w"><div class="c ch"><h3>Attendance % by course</h3><canvas id="c1" height="170"></canvas></div>
+   <div class="c"><h3>Notices</h3><p><b>Mid-term date sheet</b><br><span class="muted">The date sheet is under Exams.</span></p><p><b>Attendance below 75%</b><br><span class="muted">An email alert is sent automatically.</span></p></div></div>`},
+ Students(){
+  const rows=students.map((s,i)=>`<tr><td>${s[0]}</td><td>${s.ed?`<input class="t" id="nm${i}" value="${s[1]}" aria-label="Name">`:s[1]}</td><td>${s[2]}</td><td>${s[3]}%</td>
+   <td style="white-space:nowrap">${s.ed?`<button class="btn fill" data-a="save" data-i="${i}">Save</button>`:`<button class="btn" data-a="edit" data-i="${i}">Edit</button>`} <button class="btn bad" data-a="del" data-i="${i}">${s.cf?'Sure?':'Delete'}</button></td></tr>`).join('');
+  return `<div class="c"><div class="bar"><button class="btn fill" data-a="add">Add student</button><span class="muted">Roll numbers are generated automatically.</span></div>${tbl(['Roll no','Name','Program','Attendance','Actions'],rows)}</div>
+   <div class="c"><h3>Audit log</h3>${audit.length?audit.map(a=>`<div class="muted">${a}</div>`).join(''):'<span class="muted">No changes yet. Edit or delete a student to see it logged.</span>'}</div>`},
+ Attendance(){
+  const rows=students.map((s,i)=>{const v=att[s[0]]||'P';return `<tr><td>${s[0]}</td><td>${s[1]}</td>${['P','A','L'].map(c=>`<td><input type="radio" name="r${i}" value="${c}" ${v===c?'checked':''} aria-label="${c}"></td>`).join('')}<td>${s[3]<75?'<span class="tag bad">Below 75%</span>':s[3]+'%'}</td></tr>`}).join('');
+  return `<div class="c"><div class="bar"><select class="t" style="width:auto;padding:7px"><option>CS101 Programming Fundamentals</option><option>CS102 Discrete Mathematics</option></select><button class="btn" data-a="allp">Mark all present</button><button class="btn" data-a="scan">Scan ID card QR</button></div>
+   ${tbl(['Roll no','Name','Present','Absent','Leave','Overall'],rows)}<p><button class="btn fill" data-a="saveatt">Save attendance</button></p></div>`},
+ Results(){
+  let pts=0,cr=0;const rows=marks.map(m=>{const t=m[3].reduce((a,b)=>a+b,0),g=grade(t);pts+=g[2]*m[2];cr+=m[2];return `<tr><td>${m[0]}</td><td>${m[1]}</td><td>${m[2]}</td><td>${t}</td><td><b>${g[1]}</b></td><td><button class="btn" data-a="recheck">Request re-check</button></td></tr>`}).join('');
+  return `<div class="g">${stat('Semester GPA',(pts/cr).toFixed(2))}</div><div class="c"><h3>Semester 1</h3>${tbl(['Code','Course','Credits','Marks','Grade',''],rows)}<p><button class="btn fill" data-a="pdf">Download transcript (PDF)</button></p></div>`},
+ Fees(){
+  const rows=challans.map(c=>`<tr><td>#${c.id}</td><td>${c.t}</td><td>Rs ${c.amt.toLocaleString()}</td><td>${c.due}</td><td>${c.paid?'<span class="tag ok">Paid</span>':'<span class="tag bad">Unpaid</span>'}</td>
+   <td>${c.paid?'<button class="btn" data-a="rcpt" data-i="'+c.id+'">Receipt</button>':(role!=='student'?'<button class="btn fill" data-a="pay" data-i="'+c.id+'">Mark paid</button>':'<button class="btn" data-a="chal" data-i="'+c.id+'">Challan</button>')}</td></tr>`).join('');
+  return `<div class="c">${tbl(['#','Title','Amount','Due','Status',''],rows)}<p class="muted">Late fine and due-date reminders are sent automatically by email.</p></div>`},
+ 'Course registration'(){const used=COURSES.filter(c=>enrolled[c[0]]).reduce((a,c)=>a+c[2],0);
+  const rows=COURSES.map(c=>`<tr><td>${c[0]}</td><td>${c[1]}</td><td>${c[2]}</td><td>${c[3]||'-'}</td><td>${enrolled[c[0]]?`<button class='btn bad' data-a=drp data-i=${c[0]}>Drop</button>`:`<button class='btn fill' data-a=enr data-i=${c[0]}>Register</button>`}</td></tr>`).join('');
+  return `<div class='g'>${stat('Credit hours used',used)}${stat('Credit limit',cfg.credit)}</div><div class='c'>${tbl(['Code','Course','Credits','Prerequisite',''],rows)}<p class='muted'>CS201 needs CS105, which is not passed, so registration is refused. Lower the credit limit in Settings (admin) to test the limit check.</p></div>`},
+ Admissions(){const L=applicants.map((a,i)=>[a,i]).sort((x,y)=>y[0][1]-x[0][1]);
+  const rows=L.map(([a,i],k)=>`<tr><td>#${k+1}</td><td>${a[0]}</td><td>${a[2]}</td><td>${a[1]}%</td><td>${['CNIC','Marksheet','Photo'].map(d=>`<span class='tag ${a[3].includes(d)?'ok':'bad'}'>${d}</span>`).join(' ')}</td><td><button class='btn fill' data-a=admit data-i=${i}>Admit</button></td></tr>`).join('');
+  return `<div class='c'><h3>New application</h3><div class='bar'><input class='t' id=an placeholder='Applicant name' style='max-width:200px'><select class='t' id=ap style='width:auto'><option>BSCS</option><option>BSSE</option><option>BBA</option></select><input class='t' id=am type=number min=0 max=100 step=0.1 placeholder='Aggregate %' style='max-width:130px'></div><div class='bar'>${['CNIC','Marksheet','Photo'].map(d=>`<label><input type=checkbox class=ad value=${d} checked> ${d}</label>`).join(' ')}<button class='btn fill' data-a=newapp>Add application</button></div></div><div class='c'><h3>Merit list</h3><p class='muted'>The merit list is sorted by aggregate marks. Admission needs CNIC, marksheet and photo. Admitting creates the roll number and the student record.</p>${tbl(['Merit','Applicant','Program','Aggregate','Documents',''],rows||'<tr><td colspan=6 class=muted>No pending applications.</td></tr>')}</div>`},
+ Teachers(){const T=[['Sara Khan','Lecturer'],['Bilal Ahmed','Lecturer'],['Hina Raza','Assistant Professor']];
+  return `<div class='c'><div class='bar'><b>Attendance for today</b><span class='muted'>Absent days reduce the monthly salary.</span></div>${tbl(['Teacher','Designation','Present','Absent','Leave'],T.map((t,i)=>`<tr><td>${t[0]}</td><td>${t[1]}</td>${['P','A','L'].map(c=>`<td><input type=radio name=t${i} ${c==='P'?'checked':''} aria-label=${c}></td>`).join('')}</tr>`).join(''))}<p><button class='btn fill' data-a=tsave>Save attendance</button></p></div>`},
+ 'My salary'(){const m=[['Dec 2026',1],['Nov 2026',0]],b=100000,al=20000;const rows=m.map(x=>{const d=Math.round(b/26*x[1]),tx=Math.round((b+al-d)*.05);return `<tr><td>${x[0]}</td><td>${b.toLocaleString()}</td><td>${al.toLocaleString()}</td><td>${d.toLocaleString()}</td><td>${tx.toLocaleString()}</td><td><b>${(b+al-d-tx).toLocaleString()}</b></td><td><button class='btn' data-a=slip data-i='Sara Khan'>Slip PDF</button></td></tr>`}).join('');
+  return `<div class='c'>${tbl(['Month','Basic','Allowances','Deduction','Tax','Net pay',''],rows)}</div>`},
+ Profile(){return `<div class='c'><div class='g'><div><span class='muted'>Name</span><br><b>Ali Hassan</b></div><div><span class='muted'>Roll no</span><br><b>2026-BSCS-0001</b></div><div><span class='muted'>Program</span><br><b>BS Computer Science</b></div></div><p><label>Phone<br><input class='t' id=pp value='${prof.phone}' style='max-width:260px'></label></p><p><label>Address<br><input class='t' id=pa value='${prof.address}'></label></p><button class='btn fill' data-a=psave>Save changes</button><h3 style='margin-top:18px'>Documents</h3>${['CNIC','Marksheet','Photo'].map(d=>`<span class='tag ok'>${d}</span> `).join('')}</div>`},
+ 'Date sheet'(){const D=papers;
+  return `<div class='c'><div class='bar'><button class='btn fill' data-a=addpaper>Add paper</button><button class='btn' data-a=slips>Roll number slips (PDF)</button></div>${tbl(['Course','Exam','Date','Time','Room'],D.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join('')}</tr>`).join(''))}</div>`},
+ 'Re-checks'(){const rows=rech.map((r,i)=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td><span class='tag ${r[3]==='accepted'?'ok':r[3]==='rejected'?'bad':''}'>${r[3]}</span></td><td>${r[3]==='pending'?`<button class='btn fill' data-a=acc data-i=${i}>Accept</button> <button class='btn bad' data-a=rej data-i=${i}>Reject</button>`:''}</td></tr>`).join('');
+  return `<div class='c'>${tbl(['Roll no','Course','Reason','Status',''],rows)}<p class='muted'>A request sent from the student Results page appears here.</p></div>`},
+ Notices(){return `<div class='c'>${role==='admin'?`<div class='bar'><input class='t' id=nt placeholder='Title' style='max-width:220px'><input class='t' id=nb placeholder='Message'><button class='btn fill' data-a=post>Post notice</button></div>`:''}${notes.map(n=>`<p><b>${n[0]}</b><br><span class='muted'>${n[1]}</span></p>`).join('')}</div>`},
+ Alerts(){const A=[['attendance','student3@university.edu','Low attendance warning','sent'],['result','student1@university.edu','Result declared','sent'],['fee','student5@university.edu','Fee reminder','sent'],['salary','teacher1@university.edu','Salary processed','sent'],['otp','ali@example.com','Password reset code','failed']];
+  return `<div class='c'><p class='muted'>Templates are editable by the admin. Scheduled jobs: attendance alerts daily 08:00, fee reminders daily 09:00.</p>${tbl(['Type','To','Subject','Status'],A.map(a=>`<tr><td>${a[0]}</td><td>${a[1]}</td><td>${a[2]}</td><td><span class='tag ${a[3]==='sent'?'ok':'bad'}'>${a[3]}</span></td></tr>`).join(''))}</div>`},
+ 'Audit log'(){return `<div class='c'>${audit.length?audit.map(a=>`<div class='muted'>${a}</div>`).join(''):`<span class='muted'>Nothing logged yet. Edit a student, save marks or take a payment, then come back here.</span>`}</div>`},
+ Settings(){return `<div class='c'>${[['Minimum attendance %','min',cfg.min],['Credit limit per semester','credit',cfg.credit],['Late fine per day (Rs)','fine',cfg.fine]].map(f=>`<p><label>${f[0]}<br><input class='t' id='s_${f[1]}' value='${f[2]}' style='max-width:220px'></label></p>`).join('')}<button class='btn fill' data-a=savecfg>Save settings</button> <button class='btn' data-a=backup>Download backup</button></div>`},
+ 'ID cards'(){return `<div class='c'><div class='bar'><button class='btn fill' data-a=bulk>Bulk print (PDF)</button><span class='muted'>8 cards per A4 page.</span></div>${tbl(['Roll no','Name','Card',''],students.map(s=>`<tr><td>${s[0]}</td><td>${s[1]}</td><td>v1</td><td><button class='btn' data-a=card data-i=${s[0]}>Open</button></td></tr>`).join(''))}</div>`},
+ Timetable(){const T={'Mon-09:00':['CS101','R-101'],'Mon-11:00':['CS102','R-102'],'Tue-14:00':['CS103','Lab-1'],'Wed-09:00':['CS101','R-101'],'Wed-11:00':['CS102','R-102'],'Thu-14:00':['CS103','Lab-1']},D=['Mon','Tue','Wed','Thu','Fri'];
+  return `<div class="c">${tbl(['Time',...D],['09:00','11:00','14:00'].map(t=>`<tr><td><b>${t}</b></td>${D.map(d=>{const c=T[d+'-'+t];return `<td>${c?`<span class="tag ok">${c[0]}</span> <span class="muted">${c[1]}</span>`:'<span class="muted">-</span>'}</td>`}).join('')}</tr>`).join(''))}${role==='admin'?'<p><button class="btn" data-a="clash">Try adding a clashing class</button></p><p class="muted">Clash detection checks room, teacher and section.</p>':''}</div>`},
+ Marks(){const rows=students.slice(0,4).map((s,i)=>{const v=[8,7,22,38].map(x=>x-i);return `<tr data-mk><td>${s[0]}</td><td>${s[1]}</td>${[10,10,30,50].map((mx,j)=>`<td><input class="t" style="width:64px;min-width:0" type="number" min="0" max="${mx}" value="${v[j]}" aria-label="Out of ${mx}"></td>`).join('')}<td class="tot"></td><td class="gr"></td></tr>`}).join('');
+  return `<div class="c"><div class="bar"><select class="t" style="width:auto;padding:7px"><option>CS101 Programming Fundamentals</option></select></div>${tbl(['Roll no','Name','Quiz /10','Assign /10','Mid /30','Final /50','Total','Grade'],rows)}<p><button class="btn fill" data-a="savemarks">Save marks</button> ${role==='admin'||role==='exam'?'<button class="btn bad" data-a="declare">Declare results</button>':''}</p><p class="muted">Total and grade update as you type. Edits to saved marks go to the audit log.</p></div>`},
+ Salary(){const T=[['Sara Khan',100000,20000,1],['Bilal Ahmed',100000,20000,0],['Hina Raza',120000,25000,2]];const rows=T.map(t=>{const d=Math.round(t[1]/26*t[3]),tx=Math.round((t[1]+t[2]-d)*.05),net=t[1]+t[2]-d-tx;return `<tr><td>${t[0]}</td><td>${t[1].toLocaleString()}</td><td>${t[2].toLocaleString()}</td><td>${t[3]} (${d.toLocaleString()})</td><td>${tx.toLocaleString()}</td><td><b>${net.toLocaleString()}</b></td><td><button class="btn" data-a="slip" data-i="${t[0]}">Slip PDF</button></td></tr>`}).join('');
+  return `<div class="c"><div class="bar"><input class="t" style="width:auto" type="month" value="2026-12" aria-label="Month"><button class="btn fill" data-a="process">Process salary</button></div>${tbl(['Teacher','Basic','Allowances','Absent days (deduction)','Tax 5%','Net pay',''],rows)}<p class="muted">Deduction = basic / 26 per absent day, taken from teacher attendance.</p></div>`},
+ Reports(){const R=[['CS101',92],['CS102',85],['CS103',87],['CS201',74]];
+  return `<div class="c"><div class="bar"><b>Attendance report</b><span style="flex:1"></span><button class="btn" data-a="rep" data-i="PDF">PDF</button><button class="btn" data-a="rep" data-i="Excel">Excel</button><button class="btn" data-a="rep" data-i="CSV">CSV</button></div><div class="ch"><canvas id="c1" height="110"></canvas></div></div><div class="c">${tbl(['Course','Average attendance','Status'],R.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}%</td><td>${r[1]<75?'<span class="tag bad">Below 75%</span>':'<span class="tag ok">OK</span>'}</td></tr>`).join(''))}</div>`},
+ 'ID card'(){
+  return `<div class="g w"><div class="idc" data-tilt><div class="hd"><b>National University</b><small>Student identity card</small></div><div class="bd"><div class="ph">PHOTO</div>
+   <dl><dt>Name</dt><dd>Ali Hassan</dd><dt>Roll no</dt><dd>2026-BSCS-0001</dd><dt>Program</dt><dd>BS Computer Science</dd><dt>Valid till</dt><dd>2030-12-31</dd></dl><div id="qr"></div></div></div>
+   <div class="c"><h3>Card v1</h3><p class="muted">The QR opens a verification page and marks attendance when a teacher scans it.</p><button class="btn" data-a="reissue">Reissue card</button> <button class="btn bad" data-a="lost">Report lost</button></div></div>`}
+};
+const ACT={
+ add(){students.push([nextRoll('BSCS'),'New Student','BSCS',100]);log('create','student '+students.at(-1)[0]);toast('Student added, roll number generated.')},
+ edit(i){students[i].ed=1},
+ save(i){const v=$('#nm'+i).value.trim()||students[i][1];log('update',students[i][0]+' name '+students[i][1]+' to '+v);students[i][1]=v;students[i].ed=0;toast('Saved and logged.')},
+ del(i){if(!students[i].cf){students[i].cf=1;return}log('delete',students[i][0]);students.splice(i,1);toast('Student deleted.')},
+ allp(){document.querySelectorAll('input[value=P]').forEach(r=>r.checked=true);return 'skip'},
+ saveatt(){let low=0;students.forEach((s,i)=>{const v=document.querySelector(`input[name=r${i}]:checked`);if(v&&v.value==='A'&&s[3]<75)low++});toast(low?'Saved. Low-attendance email sent to '+low+' student(s).':'Attendance saved.');return 'skip'},
+ scan(){toast('In the real app the camera opens here and reads the ID card QR.');return 'skip'},
+ recheck(){rech.unshift(['2026-BSCS-0001','CS103','Requested from results page','pending']);toast('Re-check request sent to the Exam Controller.');return 'skip'},pdf(){toast('Transcript PDF is generated by the server.');return 'skip'},
+ pay(i){const c=challans.find(x=>x.id==i);c.paid=true;log('payment','challan #'+i);toast('Receipt R'+String(i).padStart(6,'0')+' issued.')},
+ rcpt(){toast('Receipt PDF opens here.');return 'skip'},chal(){toast('Challan PDF opens here.');return 'skip'},
+ admit(i){const a=applicants[i],miss=['CNIC','Marksheet','Photo'].filter(d=>!a[3].includes(d));if(miss.length){toast('Documents incomplete: '+miss.join(', '));return 'skip'}const roll=nextRoll(a[2]);students.push([roll,a[0],a[2],100]);applicants.splice(i,1);log('create','admission '+roll);toast('Admitted. Roll number '+roll+' generated.')},
+ tsave(){log('mark_attendance','teachers');toast('Teacher attendance saved. Absent days feed the salary.');return 'skip'},
+ psave(){prof.phone=$('#pp').value;prof.address=$('#pa').value;log('update','profile (phone, address)');toast('Profile saved. The change is recorded in history.')},
+ enr(k){const c=COURSES.find(x=>x[0]===k),used=COURSES.filter(x=>enrolled[x[0]]).reduce((a,x)=>a+x[2],0);if(c[3]){toast('Prerequisite not passed: '+c[3]);return 'skip'}if(used+c[2]>cfg.credit){toast('Credit limit '+cfg.credit+' exceeded.');return 'skip'}enrolled[k]=1;log('add','enrollment '+k);toast('Registered '+k+'.')},
+ drp(k){delete enrolled[k];log('drop','enrollment '+k);toast('Dropped '+k+'.')},
+ acc(i){rech[i][3]='accepted';log('recheck','accepted '+rech[i][0]);toast('Accepted. Student notified by email.')},
+ rej(i){rech[i][3]='rejected';log('recheck','rejected '+rech[i][0]);toast('Rejected. Student notified by email.')},
+ post(){const t=$('#nt').value.trim();if(!t){toast('Write a title first.');return 'skip'}notes.unshift([t,$('#nb').value.trim()||'-']);log('create','notice '+t);toast('Notice posted.')},
+ savecfg(){cfg.min=+$('#s_min').value||75;cfg.credit=+$('#s_credit').value||18;cfg.fine=+$('#s_fine').value||50;log('update','settings');toast('Settings saved.')},
+ savemarks(){log('edit_marks','CS101 batch saved');toast('Marks saved and logged.');return 'skip'},declare(){toast('Results declared. Email sent to every student.');return 'skip'},process(){toast('Salary processed. Email sent to 3 teachers.');return 'skip'},clash(){toast('Room clash: R-101 is already used on Mon 09:00. Not saved.');return 'skip'},export(){toast('The server generates this file in the real app.');return 'skip'},
+ reissue(){toast('New card issued. The old QR stops working.');return 'skip'},lost(){toast('Card marked lost. The old QR stops working.');return 'skip'},
+ newapp(){const n=$('#an').value.trim(),m=parseFloat($('#am').value);if(!n||isNaN(m)||m<0||m>100){toast('Enter a name and aggregate marks between 0 and 100.');return 'skip'}const d=[...document.querySelectorAll('.ad:checked')].map(x=>x.value);applicants.push([n,m,$('#ap').value,d]);log('create','application '+n);toast('Application added to the merit list.')},
+ add(){page='Admissions'},
+ scan(){modal('Scan ID card QR',`<p class=muted>In the real app the phone camera reads the QR. Here, tap a student to simulate a scan.</p>${students.slice(0,5).map(s=>`<p><button class='btn' data-a=scanok data-i=${s[0]}>${s[0]} ${s[1]}</button></p>`).join('')}`);return 'skip'},
+ scanok(r){log('qr_attendance',r);toast(r+' marked present by QR scan.');return 'skip'},
+ pdf(){let pts=0,cr=0;const rows=marks.map(m=>{const t=m[3].reduce((a,b)=>a+b,0),g=grade(t);pts+=g[2]*m[2];cr+=m[2];return `<tr><td>${m[0]}</td><td>${m[1]}</td><td>${m[2]}</td><td>${t}</td><td>${g[1]}</td></tr>`}).join('');modal('Transcript',`<div class=doc><h4>National University</h4><b>Academic transcript</b><p>Ali Hassan, 2026-BSCS-0001, BS Computer Science</p><table><tr><th>Code</th><th>Course</th><th>Cr</th><th>Marks</th><th>Grade</th></tr>${rows}</table><p><b>GPA ${(pts/cr).toFixed(2)}</b></p></div>`);return 'skip'},
+ rcpt(i){const c=challans.find(x=>x.id==i);modal('Fee receipt',`<div class=doc><h4>National University</h4><b>Fee receipt R${String(i).padStart(6,'0')}</b><table><tr><td>Student</td><td>Ali Hassan (2026-BSCS-0001)</td></tr><tr><td>Title</td><td>${c.t}</td></tr><tr><td>Amount</td><td>Rs ${c.amt.toLocaleString()}</td></tr><tr><td>Status</td><td><b>PAID</b></td></tr></table></div>`);return 'skip'},
+ chal(i){const c=challans.find(x=>x.id==i);modal('Fee challan',`<div class=doc><h4>National University</h4><b>Fee challan #${i}</b><table><tr><td>Student</td><td>Ali Hassan (2026-BSCS-0001)</td></tr><tr><td>Title</td><td>${c.t}</td></tr><tr><td>Amount</td><td>Rs ${c.amt.toLocaleString()}</td></tr><tr><td>Due date</td><td>${c.due}</td></tr><tr><td>Status</td><td><b>UNPAID</b></td></tr></table></div>`);return 'skip'},
+ slip(n){const t=TEACH.find(x=>x[0]===n)||TEACH[0],d=Math.round(t[1]/26*t[3]),tx=Math.round((t[1]+t[2]-d)*.05);modal('Salary slip',`<div class=doc><h4>National University</h4><b>Salary slip, Dec 2026</b><p>${t[0]}</p><table><tr><td>Basic</td><td>${t[1].toLocaleString()}</td></tr><tr><td>Allowances</td><td>${t[2].toLocaleString()}</td></tr><tr><td>Deductions (${t[3]} absent day)</td><td>${d.toLocaleString()}</td></tr><tr><td>Tax 5%</td><td>${tx.toLocaleString()}</td></tr><tr><td><b>Net pay</b></td><td><b>${(t[1]+t[2]-d-tx).toLocaleString()}</b></td></tr></table></div>`);return 'skip'},
+ slips(){modal('Roll number slips',students.slice(0,4).map(s=>`<div class=doc><b>Roll number slip - Mid term</b><br>${s[1]} (${s[0]})<br><span class=muted>CS101 12 Jan 09:00 R-101, CS102 13 Jan 09:00 R-102, CS103 14 Jan 09:00 Lab-1</span></div>`).join(''));return 'skip'},
+ addpaper(){modal('Add paper',`<p><label>Course<br><select class=t id=pk_c>${COURSES.map(c=>`<option>${c[0]}</option>`).join('')}</select></label></p><p><label>Exam<br><select class=t id=pk_e><option>Mid</option><option>Final</option></select></label></p><p><label>Date<br><input class=t id=pk_d placeholder='e.g. 15 Jan'></label></p><p><label>Time<br><input class=t id=pk_t value='09:00'></label></p><p><label>Room<br><input class=t id=pk_r value='R-101'></label></p><button class='btn fill' data-a=papersave>Add paper</button>`);return 'skip'},
+ papersave(){const d=$('#pk_d').value.trim();if(!d){toast('Enter a date.');return 'skip'}papers.push([$('#pk_c').value,$('#pk_e').value,d,$('#pk_t').value,$('#pk_r').value]);log('create','paper '+$('#pk_c').value);$('#modal').hidden=true;toast('Paper added to the date sheet.')},
+ bulk(){modal('Bulk print preview (8 per page)',students.slice(0,8).map((s,i)=>cardHtml(s,'bq'+i)).join(''));students.slice(0,8).forEach((s,i)=>mkqr('bq'+i,s[0],60));return 'skip'},
+ card(r){const s=students.find(x=>x[0]===r);modal('ID card',cardHtml(s,'q1'));mkqr('q1',s[0],84);return 'skip'},
+ rep(k){const R=[['CS101',92],['CS102',85],['CS103',87],['CS201',74]],csv='Course,Average attendance\n'+R.map(r=>r.join(',')).join('\n');modal('Attendance report ('+k+')',`<div class=doc><h4>National University</h4><b>Attendance report</b>${tbl(['Course','Average %'],R.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join(''))}</div>${k==='CSV'?`<p class=muted>CSV text (copy it):</p><textarea class=t rows=6 readonly>${csv}</textarea>`:`<p class=muted>The real app downloads this as ${k==='PDF'?'a PDF file':'an Excel file'}.</p>`}`);return 'skip'},
+ backup(){modal('Backup',`<p class=muted>The real app downloads one JSON file with all records. Sample of it:</p><textarea class=t rows=10 readonly>${JSON.stringify({students,applicants,challans},null,1)}</textarea>`);return 'skip'}
+};
+applicants=DB.applicants;
+students.forEach((s,i)=>{s[4]=s[4]||'student'+(i+1)+'@university.edu';s.t=20;s.p=Math.round(s[3]*.2)});
+let acur='CS101',savedAtt={};
+const today=()=>new Date().toISOString().slice(0,10),pad=n=>String(n).padStart(4,'0');
+DB.onmail=()=>{if(page==='Alerts')render(false)};
+const mlink=m=>'mailto:'+m.to+'?subject='+encodeURIComponent(m.subject)+'&body='+encodeURIComponent(m.body);
+PAGES.Attendance=()=>{const rows=students.map((s,i)=>{const v=att[s[0]]||'P';return `<tr><td>${s[0]}</td><td>${s[1]}</td>${['P','A','L'].map(c=>`<td><input type="radio" name="r${i}" value="${c}" ${v===c?'checked':''} aria-label="${c}"></td>`).join('')}<td>${s[3]<cfg.min?`<span class="tag bad">${s[3]}% low</span>`:s[3]+'%'}</td></tr>`}).join('');
+ return `<div class="c"><div class="bar"><select class="t" id="ac" style="width:auto;padding:7px">${COURSES.slice(0,4).map(c=>`<option value="${c[0]}" ${c[0]===acur?'selected':''}>${c[0]} ${c[1]}</option>`).join('')}</select><input class="t" id="ad" type="date" value="${today()}" style="width:auto"><button class="btn" data-a="allp">Mark all present</button><button class="btn" data-a="scan">Scan ID card QR</button></div>
+ ${tbl(['Roll no','Name','Present','Absent','Leave','Overall'],rows)}<p><button class="btn fill" data-a="saveatt">Save attendance and send emails</button></p><p class="muted">Absent students get an email. If overall attendance falls below ${cfg.min}% the email is a low-attendance warning. See the Alerts page for the outbox.</p></div>`};
+ACT.saveatt=()=>{const c=$('#ac').value,d=$('#ad').value,k=c+d;acur=c;if(savedAtt[k]){toast('Attendance for '+c+' on '+d+' is already saved.');return 'skip'}savedAtt[k]=1;let n=0;
+ students.forEach((s,i)=>{const r=document.querySelector(`input[name=r${i}]:checked`),v=r?r.value:'P';att[s[0]]=v;if(v==='L')return;s.t++;if(v==='P')s.p++;s[3]=Math.round(s.p/s.t*100);
+  if(v==='A'&&s[4]){n++;const low=s[3]<cfg.min;DB.mail(s[4],low?'Low attendance warning: '+c:'Absence notice: '+c,`Dear ${s[1]},\n\nYou were marked absent in ${c} on ${d}.\nYour overall attendance is now ${s[3]}%.${low?`\nThis is below the required ${cfg.min}%. Please contact your teacher.`:''}\n\nNational University`)}});
+ log('mark_attendance',c+' '+d+', '+n+' email(s)');toast('Attendance saved. '+n+' email(s) '+(DB.cfg.key?'sending':'queued in Alerts')+'.')};
+ACT.scanok=r=>{att[r]='P';log('qr_attendance',r);toast(r+' marked present by QR scan.');$('#modal').hidden=true};
+PAGES.Alerts=()=>{const rows=DB.mails.map((m,i)=>`<tr><td>${m.t}</td><td>${m.to}</td><td>${m.subject}</td><td><span class="tag ${m.st==='sent'?'ok':m.st==='failed'?'bad':''}">${m.st}</span></td><td style="white-space:nowrap"><button class="btn" data-a="vmail" data-i="${i}">View</button> <a class="btn" style="text-decoration:none;display:inline-block" href="${mlink(m)}">Open in mail app</a></td></tr>`).join('');
+ return `<div class="c"><p class="muted">${DB.cfg.key?'EmailJS is connected: emails are sent automatically.':'EmailJS is not set up, so emails are queued. Use "Open in mail app" to send each one by hand, or add EmailJS keys in Settings to send automatically.'}</p>${DB.mails.length?tbl(['Time','To','Subject','Status',''],rows):'<p class="muted">No emails yet. Save attendance or approve an admission.</p>'}</div>`};
+ACT.vmail=i=>{const m=DB.mails[i];modal(m.subject,`<div class=doc><p><b>To:</b> ${m.to}</p><p style="white-space:pre-wrap">${m.body}</p></div>`);return 'skip'};
+PAGES.Settings=()=>`<div class='c'>${[['Minimum attendance %','min',cfg.min],['Credit limit per semester','credit',cfg.credit],['Late fine per day (Rs)','fine',cfg.fine]].map(f=>`<p><label>${f[0]}<br><input class='t' id='s_${f[1]}' value='${f[2]}' style='max-width:220px'></label></p>`).join('')}<h3>Email (EmailJS)</h3><p class='muted'>Free account at emailjs.com. Template must use {{to_email}}, {{subject}} and {{message}}. Leave empty to keep emails queued.</p>${[['Service ID','sid'],['Template ID','tid'],['Public key','key']].map(f=>`<p><label>${f[0]}<br><input class='t' id='e_${f[1]}' value='${DB.cfg[f[1]]||''}' style='max-width:320px'></label></p>`).join('')}<button class='btn fill' data-a=savecfg>Save settings</button> <button class='btn' data-a=backup>Download backup</button></div>`;
+ACT.savecfg=()=>{cfg.min=+$('#s_min').value||75;cfg.credit=+$('#s_credit').value||18;cfg.fine=+$('#s_fine').value||50;DB.cfg={sid:$('#e_sid').value.trim(),tid:$('#e_tid').value.trim(),key:$('#e_key').value.trim()};try{localStorage.setItem('uni_email_cfg',JSON.stringify(DB.cfg))}catch(e){}log('update','settings');toast('Settings saved.')};
+PAGES.Admissions=()=>{const P=applicants.filter(a=>a[7]==='Under review').sort((x,y)=>y[1]-x[1]),H=applicants.filter(a=>a[7]!=='Under review');
+ const dt=a=>['CNIC','Marksheet','Photo'].map(d=>`<span class='tag ${a[3].includes(d)?'ok':'bad'}'>${d}</span>`).join(' ');
+ return `<div class='g'>${stat('Applications',applicants.length)}${stat('Pending',P.length)}${stat('Admitted',applicants.filter(a=>a[7]==='Approved').length)}</div>
+ <div class='c'><h3>Merit list (pending)</h3><p class='muted'>Applicants apply from the login page (Apply for admission). Admit creates the student record, roll number and an email.</p>${P.length?tbl(['#','ID','Applicant','Program','Campus','Aggregate','Documents',''],P.map((a,k)=>`<tr><td>${k+1}</td><td>${a[5]}</td><td>${a[0]}<div class='muted'>${a[4]||'no email'}</div></td><td>${a[2]}</td><td>${a[6]}</td><td>${a[1]}%</td><td>${dt(a)}</td><td style='white-space:nowrap'><button class='btn fill' data-a=admit data-i='${a[5]}'>Admit</button> <button class='btn bad' data-a=rejapp data-i='${a[5]}'>Reject</button></td></tr>`).join('')):'<p class=muted>No pending applications.</p>'}</div>
+ <div class='c'><h3>Add application by hand</h3><div class='bar'><input class='t' id=an placeholder='Name' style='max-width:180px'><input class='t' id=aem type=email placeholder='Email' style='max-width:200px'><select class='t' id=ap style='width:auto'><option>BSCS</option><option>BSSE</option><option>BBA</option></select><input class='t' id=am type=number min=0 max=100 step=0.1 placeholder='Aggregate %' style='max-width:120px'></div><div class='bar'>${['CNIC','Marksheet','Photo'].map(d=>`<label><input type=checkbox class=ad value=${d} checked> ${d}</label>`).join(' ')}<button class='btn fill' data-a=newapp>Add application</button></div></div>
+ ${H.length?`<div class='c'><h3>Decided</h3>${tbl(['ID','Applicant','Status','Roll / reason'],H.map(a=>`<tr><td>${a[5]}</td><td>${a[0]}</td><td><span class='tag ${a[7]==='Approved'?'ok':'bad'}'>${a[7]}</span></td><td>${a[8]||a[9]}</td></tr>`).join(''))}</div>`:''}`};
+ACT.admit=id=>{const a=applicants.find(x=>x[5]===id),miss=['CNIC','Marksheet','Photo'].filter(d=>!a[3].includes(d));if(miss.length){toast('Documents incomplete: '+miss.join(', '));return 'skip'}
+ const roll=nextRoll(a[2]),s=[roll,a[0],a[2],100,a[4]];s.t=0;s.p=0;students.push(s);a[7]='Approved';a[8]=roll;log('create','admission '+roll);
+ if(a[4])DB.mail(a[4],'Admission confirmed: '+roll,`Dear ${a[0]},\n\nCongratulations! You are admitted to ${a[2]} (${a[6]} campus).\nYour roll number is ${roll}.\nTracking ID: ${a[5]}\n\nNational University`);toast('Admitted. Roll number '+roll+(a[4]?'. Email created.':'.'))};
+ACT.rejapp=id=>{const a=applicants.find(x=>x[5]===id),r=prompt('Reason for rejection?','Below merit cutoff')||'Below merit cutoff';a[7]='Rejected';a[9]=r;log('reject','application '+id);
+ if(a[4])DB.mail(a[4],'Application update: '+id,`Dear ${a[0]},\n\nWe are sorry, your application was not successful.\nReason: ${r}\n\nNational University`);toast('Rejected and logged.')};
+ACT.newapp=()=>{const n=$('#an').value.trim(),m=parseFloat($('#am').value),em=$('#aem').value.trim();if(!n||isNaN(m)||m<0||m>100){toast('Enter a name and aggregate marks between 0 and 100.');return 'skip'}
+ if(em&&!/^\S+@\S+\.\S+$/.test(em)){toast('Email is not valid.');return 'skip'}const d=[...document.querySelectorAll('.ad:checked')].map(x=>x.value),id=DB.id();applicants.push([n,m,$('#ap').value,d,em,id,'Islamabad','Under review','','']);log('create','application '+id);
+ if(em)DB.mail(em,'Application received: '+id,`Dear ${n},\n\nWe received your application. Tracking ID: ${id}.\n\nNational University`);toast('Application '+id+' added.')};
+const PROGS=['BSCS','BSSE','BSEE','BBA','MBA','LLB','MBBS'],CAMPS=['Islamabad','Lahore','Faisalabad'],DOCN=['CNIC','Marksheet','Photo'];
+DB.depts=DB.depts||['Computer Science','Software Engineering','Electrical Engineering','Business Administration','Law','Medicine'];
+DB.teachers=DB.teachers||[{id:'T-001',name:'Sara Khan',desig:'Lecturer',dept:'Computer Science',email:'sara@university.edu',phone:'03001112233',cnic:'3520100000001',qual:'MS Computer Science',basic:'100000'},{id:'T-002',name:'Bilal Ahmed',desig:'Lecturer',dept:'Software Engineering',email:'bilal@university.edu',phone:'03004445566',cnic:'3520100000002',qual:'MS Software Engineering',basic:'100000'},{id:'T-003',name:'Hina Raza',desig:'Assistant Professor',dept:'Computer Science',email:'hina@university.edu',phone:'03007778899',cnic:'3520100000003',qual:'PhD Computer Science',basic:'120000'}];
+const DEPTS=DB.depts,PD={BSCS:'Computer Science',BSSE:'Software Engineering',BSEE:'Electrical Engineering',BBA:'Business Administration',MBA:'Business Administration',LLB:'Law',MBBS:'Medicine'};
+const esc=x=>String(x==null?'':x).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+const blank=pr=>({dept:DEPTS.includes(PD[pr])?PD[pr]:DEPTS[0],camp:'Lahore',dob:'',cnic:'',phone:'',address:'',gname:'',grel:'',gcnic:'',gphone:'',gocc:'',matric:'',inter:'',docs:{}});
+const pf=x=>x.pf||(x.pf=blank(x[2]));students.forEach(pf);
+MENU.admin.splice(MENU.admin.indexOf('Students')+1,0,'Departments','Teacher data');
+let sq='',tq='';
+const I=(k,l,x,t)=>`<div><label>${l}<br><input class=t id=f_${k} type=${t||'text'} value="${esc(x)}" style="width:100%"></label></div>`,
+ S=(k,l,x,o)=>`<div><label>${l}<br><select class=t id=f_${k} style="width:100%">${o.map(z=>`<option ${z===x?'selected':''}>${esc(z)}</option>`).join('')}</select></label></div>`,
+ G=h=>`<h3 style="margin:16px 0 4px">${h}</h3><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 14px">`;
+const docLink=d=>d?`<a href="${d.url}" target="_blank" rel="noopener">Open ${esc(d.name)}</a>`:'<span class=muted>not uploaded</span>';
+/* Students */
+const stTable=()=>{const q=sq.toLowerCase(),L=students.map((x,i)=>[x,i]).filter(([x])=>[x[0],x[1],x[2],x[4],pf(x).dept,pf(x).gname].join(' ').toLowerCase().includes(q)&&(DB.fd==='All'||pf(x).dept===DB.fd));
+ return L.length?tbl(['Roll no','Name','Department','Guardian','Attendance','Docs',''],L.map(([x,i])=>{const p=pf(x),dc=DOCN.filter(d=>p.docs[d]).length;return `<tr><td>${x[0]}</td><td>${esc(x[1])}<div class=muted>${esc(x[4])}</div></td><td>${esc(p.dept)}<div class=muted>${x[2]}</div></td><td>${esc(p.gname)||'-'}<div class=muted>${esc(p.gphone)}</div></td><td>${x[3]}%</td><td><span class="tag ${dc===3?'ok':'bad'}">${dc}/3</span></td><td style="white-space:nowrap"><button class=btn data-a=stview data-i=${i}>View</button> <button class=btn data-a=stedit data-i=${i}>Edit</button> <button class="btn bad" data-a=del data-i=${i}>${x.cf?'Sure?':'Delete'}</button></td></tr>`}).join('')):'<p class=muted>No student matches your search.</p>'};
+PAGES.Students=()=>`<div class=c><div class=bar><input class=t id=sq placeholder="Search by name, roll no, department, email, guardian" value="${esc(sq)}" style="max-width:360px"><button class="btn fill" data-a=stnew>Add student</button></div><div id=stt>${stTable()}</div></div><div class=c><h3>Audit log</h3>${audit.length?audit.slice(0,8).map(a=>`<div class=muted>${a}</div>`).join(''):'<span class=muted>No changes yet.</span>'}</div>`;
+const sform=i=>{const x=i<0?null:students[i],p=x?pf(x):blank('BSCS'),v=x?{name:x[1],email:x[4],prog:x[2]}:{name:'',email:'',prog:'BSCS'};
+ modal(x?'Edit student':'Add student',G('Student')+I('name','Full name',v.name)+I('email','Email',v.email,'email')+S('prog','Program',v.prog,PROGS)+S('dept','Department',p.dept,DEPTS)+S('camp','Campus',p.camp,CAMPS)+I('dob','Date of birth',p.dob,'date')+I('cnic','CNIC / B-Form (13 digits)',p.cnic)+I('phone','Mobile (03XXXXXXXXX)',p.phone)+I('address','Address',p.address)+'</div>'+G('Guardian')+I('gname','Guardian name',p.gname)+I('grel','Relation',p.grel)+I('gcnic','Guardian CNIC',p.gcnic)+I('gphone','Guardian mobile',p.gphone)+I('gocc','Occupation',p.gocc)+'</div>'+G('Academic')+I('matric','Matric %',p.matric,'number')+I('inter','Intermediate %',p.inter,'number')+'</div><h3 style="margin:16px 0 4px">Documents (JPG, PNG or PDF, max 5 MB)</h3>'+DOCN.map(d=>`<p><label>${d}: ${docLink(p.docs[d])}<br><input type=file id=f_doc_${d} accept=".jpg,.jpeg,.png,.pdf"></label></p>`).join('')+`<button class="btn fill" data-a=stsave data-i=${i}>Save</button>`);return 'skip'};
+ACT.stnew=()=>sform(-1);ACT.stedit=i=>sform(+i);
+ACT.stsave=i=>{i=+i;const g=k=>$('#f_'+k).value.trim(),E=[];
+ if(!g('name'))E.push('Name is required.');if(g('email')&&!/^\S+@\S+\.\S+$/.test(g('email')))E.push('Email is not valid.');
+ [['cnic',/^\d{13}$/,'CNIC needs 13 digits.'],['gcnic',/^\d{13}$/,'Guardian CNIC needs 13 digits.'],['phone',/^03\d{9}$/,'Mobile must be 03XXXXXXXXX.'],['gphone',/^03\d{9}$/,'Guardian mobile must be 03XXXXXXXXX.']].forEach(([k,r,m])=>{if(g(k)&&!r.test(g(k)))E.push(m)});
+ ['matric','inter'].forEach(k=>{if(g(k)&&(+g(k)<0||+g(k)>100))E.push('Marks must be 0 to 100.')});
+ const nd={};DOCN.forEach(d=>{const f=$('#f_doc_'+d).files[0];if(!f)return;if(!/\.(jpe?g|png|pdf)$/i.test(f.name))E.push(d+': only JPG, PNG or PDF.');else if(f.size>5242880)E.push(d+': file is over 5 MB.');else nd[d]={name:f.name,url:URL.createObjectURL(f)}});
+ if(E.length){toast(E[0]);return 'skip'}
+ let x;if(i<0){x=[nextRoll(g('prog')),'',g('prog'),100,''];x.t=0;x.p=0;students.push(x);log('create','student '+x[0])}else{x=students[i];log('update','student '+x[0])}
+ x[1]=g('name');x[2]=g('prog');x[4]=g('email');const p=pf(x);['dept','camp','dob','cnic','phone','address','gname','grel','gcnic','gphone','gocc','matric','inter'].forEach(k=>p[k]=g(k));Object.assign(p.docs,nd);
+ $('#modal').hidden=true;toast(i<0?'Student added. Roll '+x[0]:'Student updated.')};
+ACT.stview=i=>{const x=students[i],p=pf(x),R=(l,v)=>`<tr><td class=muted>${l}</td><td>${esc(v)||'-'}</td></tr>`;
+ modal(x[1],`<div class=doc><h4>${esc(x[1])}</h4><b>${x[0]}</b> · ${x[2]} · ${esc(p.dept)}<table>${R('Email',x[4])}${R('Campus',p.camp)}${R('Date of birth',p.dob)}${R('CNIC',p.cnic)}${R('Mobile',p.phone)}${R('Address',p.address)}${R('Matric %',p.matric)}${R('Inter %',p.inter)}${R('Attendance',x[3]+'%')}</table><h4 style="margin-top:12px">Guardian</h4><table>${R('Name',p.gname)}${R('Relation',p.grel)}${R('CNIC',p.gcnic)}${R('Mobile',p.gphone)}${R('Occupation',p.gocc)}</table><h4 style="margin-top:12px">Documents</h4>${DOCN.map(d=>`<p>${d}: ${docLink(p.docs[d])}</p>`).join('')}</div><button class="btn fill" data-a=stedit data-i=${i}>Edit / upload documents</button>`);return 'skip'};
+const adm0=ACT.admit;ACT.admit=id=>{const a=applicants.find(y=>y[5]===id),n=students.length,r=adm0(id);if(students.length>n){const x=students[students.length-1],o=a[10]||{};x.pf=Object.assign(blank(a[2]),o,{camp:a[6],docs:o.docs||{}});x[4]=a[4]||x[4]}return r};
+/* Departments */
+PAGES.Departments=()=>`<div class=c><div class=bar><input class=t id=dn placeholder="New department name" style="max-width:280px"><button class="btn fill" data-a=dadd>Add department</button></div>${tbl(['Department','Students','Teachers',''],DEPTS.map((d,i)=>`<tr><td><input class=t id=dr${i} value="${esc(d)}" aria-label="Department name"></td><td>${students.filter(x=>pf(x).dept===d).length}</td><td>${DB.teachers.filter(t=>t.dept===d).length}</td><td style="white-space:nowrap"><button class=btn data-a=dren data-i=${i}>Save name</button> <button class="btn bad" data-a=ddel data-i=${i}>Delete</button></td></tr>`).join(''))}</div>`;
+ACT.dadd=()=>{const n=$('#dn').value.trim();if(!n){toast('Type a department name.');return 'skip'}if(DEPTS.includes(n)){toast('That department already exists.');return 'skip'}DEPTS.push(n);log('create','department '+n);toast('Department added.')};
+ACT.dren=i=>{const n=$('#dr'+i).value.trim(),o=DEPTS[i];if(!n||(n!==o&&DEPTS.includes(n))){toast('Enter a new, unique name.');return 'skip'}students.forEach(x=>{if(pf(x).dept===o)pf(x).dept=n});DB.teachers.forEach(t=>{if(t.dept===o)t.dept=n});DEPTS[i]=n;log('update','department '+o+' to '+n);toast('Department renamed everywhere.')};
+ACT.ddel=i=>{const d=DEPTS[i];if(students.some(x=>pf(x).dept===d)||DB.teachers.some(t=>t.dept===d)){toast('Move its students and teachers first.');return 'skip'}DEPTS.splice(i,1);log('delete','department '+d);toast('Department deleted.')};
+/* Teacher data */
+const tTable=()=>{const q=tq.toLowerCase(),L=DB.teachers.map((t,i)=>[t,i]).filter(([t])=>Object.values(t).join(' ').toLowerCase().includes(q)&&(DB.fd==='All'||t.dept===DB.fd));
+ return L.length?tbl(['ID','Teacher','Designation','Department','Mobile','Qualification',''],L.map(([t,i])=>`<tr><td>${t.id}</td><td>${esc(t.name)}<div class=muted>${esc(t.email)}</div></td><td>${esc(t.desig)}</td><td>${esc(t.dept)}</td><td>${esc(t.phone)}</td><td>${esc(t.qual)}</td><td style="white-space:nowrap"><button class=btn data-a=tedit data-i=${i}>Edit</button> <button class="btn bad" data-a=tdel data-i=${i}>${t.cf?'Sure?':'Delete'}</button></td></tr>`).join('')):'<p class=muted>No teacher matches your search.</p>'};
+PAGES['Teacher data']=()=>`<div class=c><div class=bar><input class=t id=tq placeholder="Search by name, department, email" value="${esc(tq)}" style="max-width:340px"><button class="btn fill" data-a=tnew>Add teacher</button></div><div id=ttt>${tTable()}</div></div>`;
+const tform=i=>{const t=i<0?{name:'',desig:'Lecturer',dept:DEPTS[0],email:'',phone:'',cnic:'',qual:'',basic:''}:DB.teachers[i];
+ modal(i<0?'Add teacher':'Edit teacher',G('Teacher')+I('name','Full name',t.name)+S('desig','Designation',t.desig,['Lecturer','Assistant Professor','Associate Professor','Professor'])+S('dept','Department',t.dept,DEPTS)+I('email','Email',t.email,'email')+I('phone','Mobile (03XXXXXXXXX)',t.phone)+I('cnic','CNIC (13 digits)',t.cnic)+I('qual','Qualification',t.qual)+I('basic','Basic salary (Rs)',t.basic,'number')+`</div><button class="btn fill" data-a=tsave data-i=${i}>Save</button>`);return 'skip'};
+ACT.tnew=()=>tform(-1);ACT.tedit=i=>tform(+i);
+ACT.tsave=i=>{i=+i;const g=k=>$('#f_'+k).value.trim(),E=[];if(!g('name'))E.push('Name is required.');if(g('email')&&!/^\S+@\S+\.\S+$/.test(g('email')))E.push('Email is not valid.');if(g('cnic')&&!/^\d{13}$/.test(g('cnic')))E.push('CNIC needs 13 digits.');if(g('phone')&&!/^03\d{9}$/.test(g('phone')))E.push('Mobile must be 03XXXXXXXXX.');
+ if(E.length){toast(E[0]);return 'skip'}const o={name:g('name'),desig:g('desig'),dept:g('dept'),email:g('email'),phone:g('phone'),cnic:g('cnic'),qual:g('qual'),basic:g('basic')};
+ if(i<0){o.id='T-'+String(DB.teachers.length+1).padStart(3,'0');DB.teachers.push(o);log('create','teacher '+o.id)}else{Object.assign(DB.teachers[i],o);log('update','teacher '+DB.teachers[i].id)}$('#modal').hidden=true;toast(i<0?'Teacher added.':'Teacher updated.')};
+ACT.tdel=i=>{const t=DB.teachers[i];if(!t.cf){t.cf=1;return}log('delete','teacher '+t.id);DB.teachers.splice(i,1);toast('Teacher deleted.')};
+document.addEventListener('input',e=>{if(e.target.id==='sq'){sq=e.target.value;$('#stt').innerHTML=stTable()}if(e.target.id==='tq'){tq=e.target.value;$('#ttt').innerHTML=tTable()}});
+/* Alerts block */
+const liveAlerts=()=>{const L=[],low=students.filter(x=>x[3]<cfg.min),pend=applicants.filter(a=>a[7]==='Under review'),nd=students.filter(x=>DOCN.some(d=>!pf(x).docs[d])),q=DB.mails.filter(m=>m.st==='queued').length,f=DB.mails.filter(m=>m.st==='failed').length,u=challans.filter(c=>!c.paid).length;
+ if(low.length)L.push(['bad',low.length+' student(s) below '+cfg.min+'% attendance: '+low.map(x=>x[1]).join(', ')]);if(pend.length)L.push(['wait',pend.length+' admission(s) waiting for review']);if(nd.length)L.push(['wait',nd.length+' student(s) have missing documents']);if(q)L.push(['wait',q+' email(s) queued, not sent yet']);if(f)L.push(['bad',f+' email(s) failed to send']);if(u)L.push(['bad',u+' fee challan(s) unpaid']);
+ return `<div class=c><h3>Alerts</h3>${L.length?L.map(a=>`<p><span class="tag ${a[0]==='bad'?'bad':''}">${a[0]==='bad'?'Action needed':'Pending'}</span> ${esc(a[1])}</p>`).join(''):'<p class=muted>No alerts. Everything is fine.</p>'}</div>`};
+const dash0=PAGES.Dashboard;PAGES.Dashboard=()=>role==='admin'?dash0()+deptCard()+liveAlerts():dash0();
+const al0=PAGES.Alerts;PAGES.Alerts=()=>liveAlerts()+`<div class=c><h3>Send an alert</h3><div class=bar><select class=t id=aud style="width:auto"><option>All students</option><option>All teachers</option>${DEPTS.map(d=>`<option>Department: ${esc(d)}</option>`).join('')}</select><input class=t id=asub placeholder="Subject" style="max-width:240px"><input class=t id=amsg placeholder="Message"><button class="btn fill" data-a=sendalert>Send alert</button></div></div>`+al0();
+ACT.sendalert=()=>{const a=$('#aud').value,sub=$('#asub').value.trim(),m=$('#amsg').value.trim();if(!sub||!m){toast('Write a subject and a message.');return 'skip'}
+ let to=a==='All teachers'?DB.teachers.map(t=>[t.name,t.email]):students.filter(x=>a==='All students'||pf(x).dept===a.slice(12)).map(x=>[x[1],x[4]]);to=to.filter(r=>r[1]);if(!to.length){toast('No email addresses for that group.');return 'skip'}
+ to.forEach(r=>DB.mail(r[1],sub,'Dear '+r[0]+',\n\n'+m+'\n\nNational University'));log('alert',a+': '+sub);toast('Alert created for '+to.length+' recipient(s).')};
+/* Departments: seed students, filter, reports */
+(()=>{if(window.__ST&&window.__ST.students)return;const S=[['Maryam Aslam','BSSE',91],['Daniyal Farooq','BSEE',84],['Rabia Nawaz','BSEE',68],['Hassan Javed','BBA',90],['Mehwish Ali','BBA',72],['Kamran Yousaf','MBA',86],['Areeba Tariq','LLB',94],['Fahad Mehmood','LLB',70],['Zainab Raza','MBBS',96],['Talha Ahmed','MBBS',82],['Iqra Saleem','MBBS',77]],n={};students.forEach(x=>n[x[2]]=(n[x[2]]||0)+1);
+ S.forEach(([nm,pr,at],k)=>{n[pr]=(n[pr]||0)+1;const x=['2026-'+pr+'-'+pad(n[pr]),nm,pr,at,nm.split(' ')[0].toLowerCase()+'@university.edu'];x.t=20;x.p=Math.round(at/5);const q=pf(x);q.camp=CAMPS[k%3];q.gname='Mr. '+nm.split(' ')[1];q.grel='Father';q.gphone='03001'+String(200000+k*7919);students.push(x)})})();
+DB.fd=DB.fd||'All';
+const vis=()=>students.filter(x=>DB.fd==='All'||pf(x).dept===DB.fd);
+const CB={'Computer Science':['CS101 Programming Fundamentals','CS102 Discrete Mathematics','CS201 Data Structures'],'Software Engineering':['SE101 Intro to Software Engineering','SE202 Software Design'],'Electrical Engineering':['EE101 Circuit Analysis','EE201 Digital Logic'],'Business Administration':['BA101 Principles of Management','BA102 Financial Accounting'],'Law':['LW101 Constitutional Law','LW102 Contract Law'],'Medicine':['MD101 Anatomy','MD102 Physiology']};
+const crs=()=>DB.fd==='All'?[].concat(...Object.values(CB)):(CB[DB.fd]||['GEN101 Introduction']);
+const grd=x=>{let h=0;for(const c of x[0])h=(h*31+c.charCodeAt(0))%97;return [6+h%5,5+h%6,18+h%11,30+h%19]},tot=x=>grd(x).reduce((a,b)=>a+b,0);
+const av=a=>a.length?Math.round(a.reduce((s,x)=>s+x[3],0)/a.length):0,mkv=a=>a.length?Math.round(a.reduce((s,x)=>s+tot(x),0)/a.length):0;
+const dsum=()=>DEPTS.map(d=>{const A=students.filter(x=>pf(x).dept===d);return [d,A.length,av(A),A.filter(x=>x[3]<cfg.min).length,mkv(A)]});
+const deptCard=()=>`<div class=c><h3>Departments</h3>${tbl(['Department','Students','Avg attendance','Avg marks',''],dsum().map(r=>`<tr><td>${esc(r[0])}</td><td>${r[1]}</td><td>${r[2]}%</td><td>${r[4]}</td><td><button class=btn data-a=opendept data-i=${DEPTS.indexOf(r[0])}>Open</button></td></tr>`).join(''))}</div>`;
+ACT.opendept=i=>{DB.fd=DEPTS[+i];page='Reports'};
+PAGES.Attendance=()=>{const V=vis(),C=crs(),rows=V.map((x,i)=>{const v=att[x[0]]||'P';return `<tr><td>${x[0]}</td><td>${esc(x[1])}</td>${['P','A','L'].map(c=>`<td><input type="radio" name="r${i}" value="${c}" ${v===c?'checked':''} aria-label="${c}"></td>`).join('')}<td>${x[3]<cfg.min?`<span class="tag bad">${x[3]}% low</span>`:x[3]+'%'}</td></tr>`}).join('');
+ return `<div class="c"><div class="bar"><select class="t" id="ac" style="width:auto;padding:7px">${C.map(c=>`<option ${c===acur?'selected':''}>${c}</option>`).join('')}</select><input class="t" id="ad" type="date" value="${today()}" style="width:auto"><button class="btn" data-a="allp">Mark all present</button><button class="btn" data-a="scan">Scan ID card QR</button></div>${V.length?tbl(['Roll no','Name','Present','Absent','Leave','Overall'],rows):'<p class=muted>No students in this department yet.</p>'}<p><button class="btn fill" data-a="saveatt">Save attendance and send emails</button></p><p class="muted">Only the students of the selected department are shown and saved.</p></div>`};
+ACT.saveatt=()=>{const V=vis(),c=$('#ac').value,d=$('#ad').value,k=c+d;acur=c;if(!V.length){toast('No students to mark.');return 'skip'}if(savedAtt[k]){toast('Attendance for '+c+' on '+d+' is already saved.');return 'skip'}savedAtt[k]=1;let n=0;
+ V.forEach((x,i)=>{const r=document.querySelector(`input[name=r${i}]:checked`),v=r?r.value:'P';att[x[0]]=v;if(v==='L')return;x.t++;if(v==='P')x.p++;x[3]=Math.round(x.p/x.t*100);
+  if(v==='A'&&x[4]){n++;const low=x[3]<cfg.min;DB.mail(x[4],low?'Low attendance warning: '+c:'Absence notice: '+c,`Dear ${x[1]},\n\nYou were marked absent in ${c} on ${d}.\nYour overall attendance is now ${x[3]}%.${low?`\nThis is below the required ${cfg.min}%. Please contact your teacher.`:''}\n\nNational University`)}});
+ log('mark_attendance',c+' '+d+', '+n+' email(s)');toast('Attendance saved. '+n+' email(s) '+(DB.cfg.key?'sending':'queued in Alerts')+'.')};
+PAGES.Marks=()=>{const V=vis(),rows=V.map(x=>{const v=grd(x);return `<tr data-mk><td>${x[0]}</td><td>${esc(x[1])}</td>${[10,10,30,50].map((mx,j)=>`<td><input class="t" style="width:64px;min-width:0" type="number" min="0" max="${mx}" value="${v[j]}" aria-label="Out of ${mx}"></td>`).join('')}<td class="tot"></td><td class="gr"></td></tr>`}).join('');
+ return `<div class="c"><div class="bar"><select class="t" style="width:auto;padding:7px">${crs().map(c=>`<option>${c}</option>`).join('')}</select></div>${V.length?tbl(['Roll no','Name','Quiz /10','Assign /10','Mid /30','Final /50','Total','Grade'],rows):'<p class=muted>No students in this department yet.</p>'}<p><button class="btn fill" data-a="savemarks">Save marks</button> ${role==='admin'||role==='exam'?'<button class="btn bad" data-a="declare">Declare results</button>':''}</p></div>`};
+PAGES.Reports=()=>{const V=vis(),all=DB.fd==='All',D=dsum();
+ return `<div class=g>${stat('Students',V.length)}${stat('Avg attendance %',av(V))}${stat('Below '+cfg.min+'%',V.filter(x=>x[3]<cfg.min).length)}${stat('Avg marks /100',mkv(V))}</div><div class=c><div class=bar><b>${esc(all?'All departments':DB.fd)} report</b><span style="flex:1"></span>${['PDF','Excel','CSV'].map(k=>`<button class=btn data-a=rep data-i=${k}>${k}</button>`).join('')}</div><div class=ch><canvas id=rc height=110></canvas></div></div>
+ <div class=c><h3>${all?'By department':'Students'}</h3>${all?tbl(['Department','Students','Avg attendance','Below '+cfg.min+'%','Avg marks /100',''],D.map(r=>`<tr><td>${esc(r[0])}</td><td>${r[1]}</td><td>${r[2]}%</td><td>${r[3]}</td><td>${r[4]}</td><td><button class=btn data-a=opendept data-i=${DEPTS.indexOf(r[0])}>Open</button></td></tr>`).join('')):tbl(['Roll no','Name','Attendance','Marks /100','Grade'],V.map(x=>`<tr><td>${x[0]}</td><td>${esc(x[1])}</td><td>${x[3]<cfg.min?`<span class="tag bad">${x[3]}% low</span>`:x[3]+'%'}</td><td>${tot(x)}</td><td><b>${grade(tot(x))[1]}</b></td></tr>`).join(''))}</div>`};
+ACT.rep=k=>{const V=vis(),csv='Roll no,Name,Department,Attendance %,Marks /100\n'+V.map(x=>[x[0],x[1],pf(x).dept,x[3],tot(x)].join(',')).join('\n');modal('Report: '+(DB.fd==='All'?'All departments':DB.fd)+' ('+k+')',`<div class=doc><h4>National University</h4><b>${esc(DB.fd)} report</b>${tbl(['Roll no','Name','Attendance','Marks'],V.map(x=>`<tr><td>${x[0]}</td><td>${esc(x[1])}</td><td>${x[3]}%</td><td>${tot(x)}</td></tr>`).join(''))}</div>${k==='CSV'?`<textarea class=t rows=6 readonly>${esc(csv)}</textarea>`:`<p class=muted>The Python version downloads this as ${k==='PDF'?'a PDF':'an Excel file'}. Use CSV here.</p>`}`);return 'skip'};
+const FP=['Students','Attendance','Marks','Reports','Teacher data'],r0=render;
+render=function(a){r0(a);if(!['admin','teacher','exam'].includes(role)||!FP.includes(page))return;
+ $('#view').insertAdjacentHTML('afterbegin',`<div class="c bar" style="margin-bottom:12px"><b>Department</b><select class=t id=dfil style="width:auto"><option>All</option>${DEPTS.map(d=>`<option ${d===DB.fd?'selected':''}>${esc(d)}</option>`).join('')}</select><span class=muted>Students, attendance, marks and reports show only this department.</span></div>`);
+ if(page==='Reports'&&window.Chart&&$('#rc')){const V=vis(),all=DB.fd==='All',L=all?dsum().map(r=>r[0]):V.map(x=>x[1].split(' ')[0]),D=all?dsum().map(r=>r[2]):V.map(x=>x[3]);charts.push(new Chart($('#rc'),{type:'bar',data:{labels:L,datasets:[{label:'Attendance %',data:D,backgroundColor:css('--acc'),borderRadius:6}]},options:{responsive:true,plugins:{legend:{display:false}},scales:{y:{min:0,max:100}},animation:{duration:reduce?0:900}}}))}};
+document.addEventListener('change',e=>{if(e.target.id==='dfil'){DB.fd=e.target.value;render(false)}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;if(ACT[b.dataset.a](b.dataset.i)!=='skip')render(false)});
+
+/* ===== ADVANCED PACK: alerts+email, exams by department, accounts, student 360 ===== */
+{
+const E=esc,H=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))%9973;return h},fm=n=>'Rs '+Math.round(n).toLocaleString(),
+ad=n=>{const d=new Date();d.setDate(d.getDate()+n);return d.toISOString().slice(0,10)},
+uid=x=>x.u||(x.u='student'+(++DB.uc)),CL=d=>CB[d]||['GEN101 Introduction'],
+me=()=>{const u=(window.__lu||'').toLowerCase();return students.find(x=>uid(x)===u||x[0].toLowerCase()===u)||students[0]};
+DB.uc=DB.uc||0;DB.fees=DB.fees||{};DB.fid=DB.fid||500;DB.ex=DB.ex||{};DB.ff={d:'All',s:'All',q:''};DB.lk='';DB.lks='';DB.sq2='';
+students.forEach(uid);
+const stl=document.createElement('style');stl.textContent='#pt .pgb{height:8px;border-radius:9px;background:var(--line);overflow:hidden;min-width:90px;margin-bottom:3px}#pt .pgb i{display:block;height:100%;background:var(--ok)}#pt .doc table{width:100%}';document.head.appendChild(stl);
+/* exams */
+const EX={'Computer Science':[3,'2026-12-01'],'Software Engineering':[2,''],'Electrical Engineering':[1,''],'Business Administration':[2,''],'Law':[0,''],'Medicine':[1,'']},
+exs=d=>DB.ex[d]||(DB.ex[d]={done:CL(d).slice(0,(EX[d]||[0])[0]),decl:(EX[d]||[0,''])[1]}),dec=d=>exs(d).decl,ready=d=>exs(d).done.length>=CL(d).length,
+cg=(x,c)=>{const h=H(x[0]+c);return [5+h%6,4+(h>>1)%7,15+(h>>2)%16,28+(h>>3)%23]},
+RF=x=>{const L=x===students[0]?marks.map(m=>({c:m[0]+' '+m[1],p:m[3],cr:m[2]})):CL(pf(x).dept).map(c=>({c,p:cg(x,c),cr:3}));
+ L.forEach(r=>{r.t=r.p.reduce((a,b)=>a+b,0);r.g=grade(r.t);r.a=Math.max(40,Math.min(100,x[3]+H(x[0]+r.c)%11-5))});
+ const cr=L.reduce((a,r)=>a+r.cr,0)||1;return {L,gpa:L.reduce((a,r)=>a+r.g[2]*r.cr,0)/cr,avg:L.reduce((a,r)=>a+r.t,0)/(L.length||1),ok:L.every(r=>r.g[1]!=='F')}};
+/* fees */
+const FEE={BSCS:58000,BSSE:58000,BSEE:62000,BBA:52000,MBA:70000,LLB:55000,MBBS:150000},
+fo=x=>{if(DB.fees[x[0]])return DB.fees[x[0]];const T=FEE[x[2]]||50000,a=Math.round(T/2),h=H(x[0])%4,
+ R=x===students[0]?challans.map((c,i)=>({id:c.id,t:c.t,amt:c.amt,due:ad(i?40:-5),paid:c.paid,ch:c})):[{id:++DB.fid,t:'Semester fee 1/2',amt:a,due:ad(-20),paid:h!==2},{id:++DB.fid,t:'Semester fee 2/2',amt:T-a,due:ad(40),paid:h===0}];
+ R.forEach((r,i)=>{if(r.paid){r.date=ad(-30-i*3-h);r.m=['Cash','Bank','Online'][h%3]}});return DB.fees[x[0]]=R},
+fs=x=>{const F=fo(x),P=F.filter(r=>r.paid).reduce((a,r)=>a+r.amt,0),T=F.reduce((a,r)=>a+r.amt,0);return {T,P,D:T-P,od:F.some(r=>!r.paid&&r.due<=today()),st:P===T?'Paid':P?'Partly paid':'Unpaid'}},
+sum=L=>L.reduce((o,x)=>{const f=fs(x);o.T+=f.T;o.P+=f.P;return o},{T:0,P:0}),rid=r=>'R'+String(r.id).padStart(6,'0');
+/* salary */
+const bs=t=>+t.basic||0,ab=t=>t.ab!=null?t.ab:H(t.id)%3,
+sr=t=>{const b=bs(t),a=Math.round(b*.2),d=Math.round(b/26*ab(t)),x=Math.round((b+a-d)*.05);return [['Basic',b],['Allowances',a],['Deductions ('+ab(t)+' absent day)',d],['Tax 5%',x],['Net pay',b+a-d-x]]},
+net=t=>sr(t)[4][1],sm=()=>DB.sm||(DB.sm=today().slice(0,7)),sp=t=>((DB.sal||{})[sm()]||{})[t.id],
+slT=(t,m)=>'Dear '+t.name+',\n\nSalary slip '+m+'\n'+sr(t).map(r=>r[0]+': '+r[1].toLocaleString()).join('\n')+'\n\nNational University';
+/* alerts */
+const TP={'Custom':['',''],'Fee reminder':['Fee reminder','Your fee balance of {due} is pending. Please pay it before the due date. A late fine of Rs {fine} per day applies after that.'],'Low attendance':['Low attendance warning','Your overall attendance is {attendance}%, which is below the required '+cfg.min+'%. Please contact your teacher.'],'Result declared':['Result declared','The result for {dept} is declared. Please log in to the portal to see your marks and grades.'],'Exam notice':['Exam notice','The mid-term exams start soon. Check the date sheet on the portal and collect your roll number slip.'],'Missing documents':['Documents missing','Some of your documents (CNIC, marksheet or photo) are missing. Please submit them to the admission office.']},
+fl=(m,x)=>m.replace(/\{name\}/g,x[1]).replace(/\{roll\}/g,x[0]).replace(/\{attendance\}/g,x[3]).replace(/\{due\}/g,fm(fs(x).D)).replace(/\{dept\}/g,pf(x).dept).replace(/\{fine\}/g,cfg.fine),
+AUD=()=>[['all','All students'],['low','Students below '+cfg.min+'% attendance'],['def','Fee defaulters (overdue)'],['docs','Students with missing documents'],['one','One student (search below)'],['tea','All teachers'],...DEPTS.map(d=>['d:'+d,'Department: '+d])],
+rc=(a,q)=>a==='tea'?DB.teachers.map(t=>({n:t.name,e:t.email})):students.filter(x=>a==='all'||(a==='low'&&x[3]<cfg.min)||(a==='def'&&fs(x).od)||(a==='docs'&&DOCN.some(d=>!pf(x).docs[d]))||(a==='one'&&q&&[x[0],x[1],uid(x),x[4]||''].join(' ').toLowerCase().includes(q.toLowerCase()))||(a.startsWith('d:')&&pf(x).dept===a.slice(2))).map(x=>({n:x[1],e:x[4],x})),
+snd=(a,q,s,m)=>{const R=rc(a,q).filter(r=>r.e);R.forEach(r=>DB.mail(r.e,s,'Dear '+r.n+',\n\n'+(r.x?fl(m,r.x):m.replace(/\{name\}/g,r.n))+'\n\nNational University'));log('alert',a+': '+s);return R.length},
+cnt=()=>{const c=$('#acnt');if(c)c.textContent=rc($('#aud').value,$('#asq').value).filter(r=>r.e).length+' recipient(s) with email'},
+alerts2=()=>{const low=students.filter(x=>x[3]<cfg.min).length,od=students.filter(x=>fs(x).od).length,nd=students.filter(x=>DOCN.some(d=>!pf(x).docs[d])).length,pend=applicants.filter(a=>a[7]==='Under review').length,q=DB.mails.filter(m=>m.st!=='sent').length,rd=DEPTS.filter(d=>ready(d)&&!dec(d)).length,
+ A=[[low,'student(s) below '+cfg.min+'% attendance','Email them','qa','low'],[od,'student(s) have overdue fees','Send reminders','qa','def'],[nd,'student(s) have missing documents','Remind','qa','docs'],[rd,'department(s) have all marks in, result ready to declare','Open Exams','go','Exams'],[pend,'admission(s) waiting for review','Review','go','Admissions'],[q,'email(s) queued or failed','Open outbox','go','Alerts']].filter(a=>a[0]);
+ return `<div class=c><h3>Alerts</h3>${A.length?A.map(a=>`<p><span class="tag ${a[3]==='qa'?'bad':''}">${a[3]==='qa'?'Action needed':'Pending'}</span> <b>${a[0]}</b> ${a[1]} <button class=btn data-a=${a[3]} data-i="${a[4]}">${a[2]}</button></p>`).join(''):'<p class=muted>No alerts. Everything is fine.</p>'}</div>`};
+PAGES.Alerts=()=>alerts2()+`<div class=c><h3>Send email</h3><div class=bar><select class=t id=aud style="width:auto">${AUD().map(a=>`<option value="${E(a[0])}">${E(a[1])}</option>`).join('')}</select><input class=t id=asq placeholder="Roll no, name or login ID" style="max-width:200px"><select class=t id=atp style="width:auto">${Object.keys(TP).map(k=>`<option>${k}</option>`).join('')}</select></div><div class=bar><input class=t id=asub placeholder=Subject style="max-width:260px"><input class=t id=amsg placeholder="Message (can use {name} {roll} {attendance} {due} {dept})"></div><div class=bar><button class="btn fill" data-a=sendalert>Send email</button><button class=btn data-a=bcc>One mail to all (BCC)</button><button class=btn data-a=sendq>Send queued via EmailJS</button><span class=muted id=acnt></span></div></div>`+al0();
+ACT.go=p=>{page=p};
+ACT.qa=k=>{const t=TP[{low:'Low attendance',def:'Fee reminder',docs:'Missing documents'}[k]];toast(snd(k,'',t[0],t[1])+' email(s) '+(DB.cfg.key?'sending':'queued in Alerts outbox')+'.')};
+ACT.sendalert=()=>{const s=$('#asub').value.trim(),m=$('#amsg').value.trim();if(!s||!m){toast('Write a subject and a message.');return 'skip'}const n=snd($('#aud').value,$('#asq').value,s,m);if(!n){toast('No email addresses for that group.');return 'skip'}toast('Email created for '+n+' recipient(s)'+(DB.cfg.key?' and sending.':'. See outbox below.'))};
+ACT.bcc=()=>{const R=rc($('#aud').value,$('#asq').value).filter(r=>r.e),s=$('#asub').value,m=$('#amsg').value.replace(/\{\w+\}/g,'').trim();if(!R.length||!s){toast('Choose a group and write a subject.');return 'skip'}
+ modal('One mail to '+R.length+' people',`<p><a class="btn fill" style="text-decoration:none;display:inline-block" href="${E('mailto:?bcc='+R.map(r=>r.e).join(',')+'&subject='+encodeURIComponent(s)+'&body='+encodeURIComponent(m))}">Open in mail app</a></p><textarea class=t rows=5 readonly>${E(R.map(r=>r.e).join(', '))}</textarea>`);return 'skip'};
+ACT.sendq=async()=>{const c=DB.cfg;if(!(c.sid&&c.tid&&c.key)){toast('Add EmailJS keys in Settings to send automatically.');return 'skip'}let n=0;for(const m of DB.mails.filter(m=>m.st!=='sent')){try{const r=await fetch('https://api.emailjs.com/api/v1.0/email/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({service_id:c.sid,template_id:c.tid,user_id:c.key,template_params:{to_email:m.to,subject:m.subject,message:m.body}})});m.st=r.ok?'sent':'failed';n+=r.ok?1:0}catch(e){m.st='failed'}}toast(n+' email(s) sent.');render(false)};
+/* exams page */
+const mailRes=d=>{let n=0;students.filter(x=>pf(x).dept===d&&x[4]).forEach(x=>{const r=RF(x);n++;DB.mail(x[4],'Result declared: '+d,'Dear '+x[1]+',\n\nYour result is declared.\n'+r.L.map(l=>l.c+': '+l.t+' ('+l.g[1]+')').join('\n')+'\nGPA: '+r.gpa.toFixed(2)+'\n\nNational University')});return n},
+exD=()=>DEPTS.map(d=>{const S=students.filter(x=>pf(x).dept===d),R=S.map(RF),e=exs(d);return {d,n:S.length,done:e.done.length,tc:CL(d).length,rd:ready(d),dc:e.decl,pass:S.length?Math.round(R.filter(r=>r.ok).length/S.length*100):0,avg:S.length?Math.round(R.reduce((a,r)=>a+r.avg,0)/S.length):0}});
+PAGES.Exams=()=>{const D=exD(),dn=D.filter(r=>r.dc).length,rd=D.filter(r=>r.rd&&!r.dc).length,sc=(l,v)=>`<div class="c st"><span>${l}</span><b>${v}</b></div>`;
+ return `<div class=g>${sc('Departments',D.length)}${sc('Result declared',dn+' / '+D.length)}${sc('Ready to declare',rd)}${sc('Marks pending',D.length-dn-rd)}</div><div class=c><div class=bar><b>${dn} of ${D.length} departments ka result ban chuka hai</b><span style=flex:1></span><button class="btn fill" data-a=exall>Declare all ready</button><button class=btn data-a=exmail>Email declared results</button><button class=btn data-a=excsv>CSV</button></div>
+ ${tbl(['Department','Students','Marks entered','Pass %','Avg /100','Status',''],D.map((r,i)=>`<tr><td>${E(r.d)}</td><td>${r.n}</td><td><div class=pgb><i style="width:${r.done/r.tc*100}%"></i></div>${r.done}/${r.tc} courses</td><td>${r.pass}%</td><td>${r.avg}</td><td><span class="tag ${r.dc?'ok':r.rd?'':'bad'}">${r.dc?'Declared':r.rd?'Ready':'Marks pending'}</span></td><td style="white-space:nowrap"><button class=btn data-a=exv data-i=${i}>Open</button> ${r.dc?`<button class=btn data-a=exun data-i=${i}>Withdraw</button>`:`<button class="btn fill" data-a=exd data-i=${i} ${r.rd?'':'disabled'}>Declare</button>`}</td></tr>`).join(''))}</div><div class=c><h3>Date sheet</h3>${tbl(['Course','Exam','Date','Time','Room'],papers.map(r=>`<tr>${r.map(x=>`<td>${E(x)}</td>`).join('')}</tr>`).join(''))}<p class=muted>Pending re-checks: ${rech.filter(r=>r[3]==='pending').length}</p></div>`};
+ACT.exd=i=>{const d=DEPTS[+i];if(!ready(d)){toast('Marks are not complete for '+d);return 'skip'}exs(d).decl=today();const n=mailRes(d);log('declare',d+', '+n+' email(s)');toast(d+' result declared. '+n+' email(s) created.')};
+ACT.exun=i=>{exs(DEPTS[+i]).decl='';log('withdraw',DEPTS[+i]);toast('Result withdrawn.')};
+ACT.exall=()=>{let k=0,n=0;DEPTS.forEach(d=>{if(ready(d)&&!dec(d)){exs(d).decl=today();n+=mailRes(d);k++}});toast(k?k+' department result(s) declared, '+n+' email(s) created.':'No department is ready.');if(k)log('declare','all ready ('+k+')')};
+ACT.exmail=()=>{let n=0;DEPTS.filter(dec).forEach(d=>n+=mailRes(d));toast(n+' result email(s) created.')};
+ACT.excsv=()=>{modal('Results by department','<textarea class=t rows=8 readonly>'+E('Department,Students,Courses entered,Status,Pass %,Avg\n'+exD().map(r=>[r.d,r.n,r.done+'/'+r.tc,r.dc?'Declared':r.rd?'Ready':'Pending',r.pass,r.avg].join(',')).join('\n'))+'</textarea>');return 'skip'};
+ACT.exv=i=>{const d=DEPTS[+i],e=exs(d),S=students.filter(x=>pf(x).dept===d);modal(d+' results',`<p class=muted>${dec(d)?'Declared on '+e.decl:'Provisional, not declared yet.'}</p>${tbl(['Course','Marks entered',''],CL(d).map((c,k)=>`<tr><td>${E(c)}</td><td><span class="tag ${e.done.includes(c)?'ok':'bad'}">${e.done.includes(c)?'Yes':'Pending'}</span></td><td>${dec(d)?'':`<button class=btn data-a=extg data-i="${i}|${k}">${e.done.includes(c)?'Reopen':'Mark entered'}</button>`}</td></tr>`).join(''))}<h3 style="margin-top:12px">Students</h3>${S.length?tbl(['Roll no','Name','Avg','GPA','Result'],S.map(x=>{const r=RF(x);return `<tr><td>${x[0]}</td><td>${E(x[1])}</td><td>${Math.round(r.avg)}</td><td>${r.gpa.toFixed(2)}</td><td><span class="tag ${r.ok?'ok':'bad'}">${r.ok?'Pass':'Fail'}</span></td></tr>`}).join('')):'<p class=muted>No students.</p>'}`);return 'skip'};
+ACT.extg=v=>{const[i,k]=v.split('|'),d=DEPTS[+i],c=CL(d)[+k],e=exs(d),j=e.done.indexOf(c);j<0?e.done.push(c):e.done.splice(j,1);render(false);ACT.exv(i);return 'skip'};
+ACT.declare=()=>DB.fd==='All'?ACT.exall():ACT.exd(DEPTS.indexOf(DB.fd));
+ACT.savemarks=()=>{const s=[...document.querySelectorAll('#view select')].find(e=>e.id!=='dfil'),d=DB.fd;if(d!=='All'&&s&&CL(d).includes(s.value)){const e=exs(d);if(!e.done.includes(s.value))e.done.push(s.value)}log('edit_marks',(s?s.value:'')+' saved');toast('Marks saved and logged. Counted in Exams.');return 'skip'};
+/* accounts */
+const deptFin=()=>tbl(['Department','Students','Billed','Collected','Pending','Collection'],DEPTS.map(d=>{const S=students.filter(x=>pf(x).dept===d),t=sum(S),pc=t.T?Math.round(t.P/t.T*100):0;return `<tr><td>${E(d)}</td><td>${S.length}</td><td>${fm(t.T)}</td><td>${fm(t.P)}</td><td>${fm(t.T-t.P)}</td><td><div class=pgb><i style="width:${pc}%"></i></div>${pc}%</td></tr>`}).join('')),
+ftab=()=>{const f=DB.ff,L=students.filter(x=>(f.d==='All'||pf(x).dept===f.d)&&(f.s==='All'||(f.s==='Overdue'?fs(x).od:fs(x).st===f.s))&&[x[0],x[1],uid(x)].join(' ').toLowerCase().includes(f.q.toLowerCase()));
+ return L.length?tbl(['Roll no','Student','Department','Total','Paid','Due','Status',''],L.map(x=>{const s=fs(x);return `<tr><td>${x[0]}</td><td>${E(x[1])}</td><td>${E(pf(x).dept)}</td><td>${fm(s.T)}</td><td>${fm(s.P)}</td><td>${fm(s.D)}</td><td><span class="tag ${s.st==='Paid'?'ok':'bad'}">${s.st}</span>${s.od?' <span class="tag bad">Overdue</span>':''}</td><td style="white-space:nowrap"><button class=btn data-a=fv data-i="${x[0]}">Open</button>${s.D?` <button class=btn data-a=fr data-i="${x[0]}">Remind</button>`:''}</td></tr>`}).join('')):'<p class=muted>No student matches.</p>'},
+stFees=()=>{const x=me();return `<div class=c>${tbl(['#','Title','Amount','Due','Status',''],fo(x).map(r=>`<tr><td>${rid(r)}</td><td>${r.t}</td><td>${fm(r.amt)}</td><td>${r.due}</td><td><span class="tag ${r.paid?'ok':'bad'}">${r.paid?'Paid':'Unpaid'}</span></td><td><button class=btn data-a=frc data-i="${x[0]}|${r.id}">${r.paid?'Receipt':'Challan'}</button></td></tr>`).join(''))}<p class=muted>Late fine and reminders are sent by email.</p></div>`};
+const fe0=PAGES.Fees;PAGES.Fees=()=>{if(role==='student')return stFees();const t=sum(students),f=DB.ff,sel=(id,o,v)=>`<select class=t id=${id} style="width:auto">${o.map(z=>`<option ${z===v?'selected':''}>${E(z)}</option>`).join('')}</select>`;
+ return `<div class=g>${stat('Billed (Rs)',t.T)}${stat('Collected (Rs)',t.P)}${stat('Pending (Rs)',t.T-t.P)}${stat('Overdue students',students.filter(x=>fs(x).od).length)}</div><div class=c><div class=bar>${sel('ffd',['All',...DEPTS],f.d)}${sel('ffs',['All','Paid','Partly paid','Unpaid','Overdue'],f.s)}<input class=t id=ffq placeholder="Search roll no or name" value="${E(f.q)}" style="max-width:220px"><button class="btn fill" data-a=fdef>Email overdue reminders</button><button class=btn data-a=fcsv>CSV</button></div><div id=fft>${ftab()}</div></div>`};
+ACT.fv=roll=>{const x=students.find(s=>s[0]===roll);modal(x[1]+' fees',`<p class=muted>${x[0]} · ${E(pf(x).dept)}</p>${tbl(['Title','Amount','Due','Status',''],fo(x).map(r=>`<tr><td>${r.t}</td><td>${fm(r.amt)}</td><td>${r.due}</td><td><span class="tag ${r.paid?'ok':'bad'}">${r.paid?'Paid '+r.date:'Unpaid'}</span></td><td>${r.paid?`<button class=btn data-a=frc data-i="${roll}|${r.id}">Receipt</button>`:`<button class="btn fill" data-a=fp data-i="${roll}|${r.id}">Mark paid</button>`}</td></tr>`).join(''))}`);return 'skip'};
+ACT.fp=v=>{const[a,b]=v.split('|'),x=students.find(s=>s[0]===a),r=fo(x).find(q=>q.id==b);r.paid=true;r.date=today();r.m='Cash';if(r.ch)r.ch.paid=true;log('payment',a+' '+fm(r.amt));if(x[4])DB.mail(x[4],'Payment received: '+rid(r),'Dear '+x[1]+',\n\nWe received '+fm(r.amt)+' for '+r.t+'. Receipt '+rid(r)+'.\n\nNational University');toast('Payment recorded. Receipt '+rid(r)+' emailed.');render(false);ACT.fv(a);return 'skip'};
+ACT.frc=v=>{const[a,b]=v.split('|'),x=students.find(s=>s[0]===a),r=fo(x).find(q=>q.id==b);modal(r.paid?'Fee receipt':'Fee challan',`<div class=doc><h4>National University</h4><b>${r.paid?'Fee receipt '+rid(r):'Fee challan #'+r.id}</b><table><tr><td>Student</td><td>${E(x[1])} (${x[0]})</td></tr><tr><td>Title</td><td>${r.t}</td></tr><tr><td>Amount</td><td>${fm(r.amt)}</td></tr><tr><td>${r.paid?'Paid on':'Due date'}</td><td>${r.paid?r.date+' ('+r.m+')':r.due}</td></tr><tr><td>Status</td><td><b>${r.paid?'PAID':'UNPAID'}</b></td></tr></table></div>`);return 'skip'};
+ACT.fr=roll=>{const x=students.find(s=>s[0]===roll),t=TP['Fee reminder'];if(!x[4]){toast('This student has no email.');return 'skip'}DB.mail(x[4],t[0],'Dear '+x[1]+',\n\n'+fl(t[1],x)+'\n\nNational University');toast('Reminder email created for '+x[1]+'.');return 'skip'};
+ACT.fdef=()=>ACT.qa('def');
+ACT.fcsv=()=>{modal('Student fees','<textarea class=t rows=10 readonly>'+E('Roll no,Name,Department,Total,Paid,Due,Status\n'+students.map(x=>{const s=fs(x);return [x[0],x[1],pf(x).dept,s.T,s.P,s.D,s.st+(s.od?' overdue':'')].join(',')}).join('\n'))+'</textarea>');return 'skip'};
+PAGES.Salary=()=>{const T=DB.teachers,tot=T.reduce((a,t)=>a+net(t),0),pd=T.filter(sp).length;return `<div class=g>${stat('Teachers',T.length)}${stat('Payroll (Rs)',tot)}${stat('Paid',pd)}${stat('Pending',T.length-pd)}</div><div class=c><div class=bar><input class=t type=month id=smn value="${sm()}" style="width:auto"><button class="btn fill" data-a=process>Process salary and email slips</button></div>${tbl(['Teacher','Basic','Allowances','Absent days','Net pay','Status',''],T.map((t,i)=>`<tr><td>${E(t.name)}<div class=muted>${E(t.dept)}</div></td><td>${bs(t).toLocaleString()}</td><td>${Math.round(bs(t)*.2).toLocaleString()}</td><td><input class=t id=ab${i} type=number min=0 max=26 value=${ab(t)} style="width:64px"></td><td><b>${net(t).toLocaleString()}</b></td><td><span class="tag ${sp(t)?'ok':'bad'}">${sp(t)?'Paid':'Unpaid'}</span></td><td><button class=btn data-a=slip data-i="${t.id}">Slip</button></td></tr>`).join(''))}<p class=muted>Deduction = basic / 26 per absent day. Absent days can be edited before processing.</p></div>`};
+ACT.process=()=>{const m=sm();DB.teachers.forEach((t,i)=>{const e=$('#ab'+i);if(e)t.ab=Math.min(26,Math.max(0,+e.value||0))});DB.sal=DB.sal||{};DB.sal[m]=DB.sal[m]||{};let n=0;DB.teachers.forEach(t=>{if(!DB.sal[m][t.id]){DB.sal[m][t.id]=1;n++;if(t.email)DB.mail(t.email,'Salary slip '+m,slT(t,m))}});log('salary',m+', '+n+' teacher(s)');toast('Salary processed. '+n+' slip email(s) created.')};
+ACT.slip=v=>{const t=DB.teachers.find(x=>x.id===v||x.name===v)||DB.teachers[0];modal('Salary slip',`<div class=doc><h4>National University</h4><b>Salary slip, ${sm()}</b><p>${E(t.name)} · ${E(t.dept)}</p><table>${sr(t).map((r,i)=>`<tr><td>${i==4?'<b>'+r[0]+'</b>':r[0]}</td><td>${i==4?'<b>'+r[1].toLocaleString()+'</b>':r[1].toLocaleString()}</td></tr>`).join('')}</table></div>`);return 'skip'};
+const rp0=PAGES.Reports;PAGES.Reports=()=>role==='accounts'?`<div class=c><div class=bar><b>Finance report by department</b><span style=flex:1></span><button class=btn data-a=fcsv>CSV</button></div>${deptFin()}</div>`:rp0();
+/* dashboards */
+const adDash=()=>{const t=sum(students);return `<div class=g>${stat('Students',students.length)}${stat('Teachers',DB.teachers.length)}${stat('Departments',DEPTS.length)}${stat('Results declared',DEPTS.filter(dec).length)}${stat('Fee collected (Rs)',t.P)}${stat('Fee pending (Rs)',t.T-t.P)}</div>`+alerts2()+deptCard()},
+accDash=()=>{const t=sum(students),od=students.filter(x=>fs(x).od);return `<div class=g>${stat('Billed (Rs)',t.T)}${stat('Collected (Rs)',t.P)}${stat('Pending (Rs)',t.T-t.P)}${stat('Overdue students',od.length)}${stat('Payroll (Rs)',DB.teachers.reduce((a,x)=>a+net(x),0))}</div><div class=c><h3>Collection by department</h3>${deptFin()}</div><div class=c><div class=bar><b>Overdue fees</b><span style=flex:1></span><button class="btn fill" data-a=fdef>Email all reminders</button></div>${od.length?tbl(['Student','Department','Due',''],od.slice(0,8).map(x=>`<tr><td>${E(x[1])}<div class=muted>${x[0]}</div></td><td>${E(pf(x).dept)}</td><td>${fm(fs(x).D)}</td><td><button class=btn data-a=fr data-i="${x[0]}">Remind</button></td></tr>`).join('')):'<p class=muted>No overdue fees.</p>'}</div>`},
+sd=()=>{const x=me(),R=RF(x),f=fs(x);return `<div class=g><div class="c st"><span>Welcome</span><b style="font-size:1.1rem">${E(x[1])}</b></div>${stat('Courses',R.L.length)}${stat('Fee due (Rs)',f.D)}<div class="c st"><span>GPA</span><b>${dec(pf(x).dept)?R.gpa.toFixed(2):'-'}</b></div></div><div class=c><h3>Attendance</h3>${tbl(['Course','Attendance'],R.L.map(l=>`<tr><td>${E(l.c)}</td><td>${l.a}%</td></tr>`).join(''))}</div><div class=c><h3>Notices</h3>${notes.slice(0,3).map(n=>`<p><b>${E(n[0])}</b><br><span class=muted>${E(n[1])}</span></p>`).join('')}</div>`};
+const d1=PAGES.Dashboard;PAGES.Dashboard=()=>role==='admin'?adDash():role==='accounts'?accDash():role==='exam'?PAGES.Exams():role==='student'?sd():d1();
+/* student 360 */
+const fullInfo=(x,self)=>{const p=pf(x),R=RF(x),f=fs(x),F=fo(x),d=dec(p.dept),hide=self&&!d,
+ kv=(l,v)=>`<tr><td class=muted>${l}</td><td>${E(v)||'-'}</td></tr>`,box=(h,b)=>`<div class=c style="margin:0"><h3>${h}</h3><table style="width:100%">${b}</table></div>`;
+ return `<div class=doc style="margin:0 0 10px"><h4 style="margin:0">${E(x[1])}</h4><b>${x[0]}</b> · ${x[2]} · ${E(p.dept)} · ${E(p.camp)} campus</div><div style="display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(250px,1fr))">
+ ${box('Login and contact',kv('Login ID',uid(x))+kv('Email',x[4])+kv('Mobile',p.phone)+kv('Address',p.address)+kv('Date of birth',p.dob)+kv('CNIC',p.cnic))}
+ ${box('Guardian',kv('Name',p.gname)+kv('Relation',p.grel)+kv('CNIC',p.gcnic)+kv('Mobile',p.gphone)+kv('Occupation',p.gocc))}
+ ${box('Academic',kv('Matric %',p.matric)+kv('Inter %',p.inter)+kv('Attendance',x[3]+'%')+kv('GPA',d?R.gpa.toFixed(2):'Not declared')+kv('Result',d?(R.ok?'Pass':'Failed in some course'):'Pending'))}
+ ${box('Fees',kv('Total',fm(f.T))+kv('Paid',fm(f.P))+kv('Due',fm(f.D))+kv('Status',f.st+(f.od?' (overdue)':'')))}</div>
+ <div class=c style="margin:12px 0 0"><h3>Courses, attendance and marks</h3>${tbl(['Course','Attendance','Quiz','Assign','Mid','Final','Total','Grade'],R.L.map(l=>`<tr><td>${E(l.c)}</td><td>${l.a}%</td>${l.p.map(v=>`<td>${hide?'-':v}</td>`).join('')}<td>${hide?'-':l.t}</td><td><b>${hide?'-':l.g[1]}</b></td></tr>`).join(''))}${d?'':'<p class=muted>Marks are provisional until the department result is declared.</p>'}</div>
+ <div class=c style="margin:12px 0 0"><h3>Fee installments</h3>${tbl(['Title','Amount','Due','Status'],F.map(r=>`<tr><td>${r.t}</td><td>${fm(r.amt)}</td><td>${r.due}</td><td><span class="tag ${r.paid?'ok':'bad'}">${r.paid?'Paid '+r.date:'Unpaid'}</span></td></tr>`).join(''))}<p>Documents: ${DOCN.map(k=>`<span class="tag ${p.docs[k]?'ok':'bad'}">${k}</span>`).join(' ')}</p></div>`};
+const lkr=()=>{const q=DB.lk.trim().toLowerCase();if(!q)return '<p class=muted>Type a roll number, name, login ID (like student1) or email to see the complete record.</p>';const M=students.filter(x=>[x[0],x[1],uid(x),x[4]||'',pf(x).dept].join(' ').toLowerCase().includes(q));if(!M.length)return '<p class=muted>No student found.</p>';const s=M.find(x=>x[0]===DB.lks)||M[0];
+ return `<div class=bar>${M.slice(0,8).map(x=>`<button class="btn ${x===s?'fill':''}" data-a=lks data-i="${x[0]}">${E(x[1])}</button>`).join('')}${M.length>8?`<span class=muted>+${M.length-8} more, refine the search</span>`:''}</div>`+fullInfo(s)},
+sdt=()=>{const q=DB.sq2.toLowerCase(),L=students.map((x,i)=>[x,i]).filter(([x])=>(DB.fd==='All'||pf(x).dept===DB.fd)&&[x[0],x[1],uid(x),x[4]||'',pf(x).dept].join(' ').toLowerCase().includes(q));
+ return L.length?tbl(['Roll no','Student','Department','Attendance','GPA','Fees','Docs',''],L.map(([x,i])=>{const f=fs(x),dc=DOCN.filter(d=>pf(x).docs[d]).length;return `<tr><td>${x[0]}</td><td>${E(x[1])}<div class=muted>${uid(x)} · ${E(x[4])}</div></td><td>${E(pf(x).dept)}</td><td>${x[3]}%</td><td>${dec(pf(x).dept)?RF(x).gpa.toFixed(2):'-'}</td><td><span class="tag ${f.st==='Paid'?'ok':'bad'}">${f.st}</span></td><td><span class="tag ${dc===3?'ok':'bad'}">${dc}/3</span></td><td style="white-space:nowrap"><button class=btn data-a=stview data-i=${i}>Full info</button> <button class=btn data-a=stedit data-i=${i}>Edit</button> <button class="btn bad" data-a=del data-i=${i}>${x.cf?'Sure?':'Delete'}</button></td></tr>`}).join('')):'<p class=muted>No student matches.</p>'};
+PAGES.Students=()=>`<div class=c><h3>Student lookup (complete information)</h3><input class=t id=lk placeholder="Roll no, name, login ID or email" value="${E(DB.lk)}" style="max-width:380px"><div id=lkr style="margin-top:10px">${lkr()}</div></div><div class=c><div class=bar><input class=t id=sq2 placeholder="Search students" value="${E(DB.sq2)}" style="max-width:300px"><button class="btn fill" data-a=stnew>Add student</button></div><div id=sdt>${sdt()}</div></div><div class=c><h3>Audit log</h3>${audit.length?audit.slice(0,8).map(a=>`<div class=muted>${a}</div>`).join(''):'<span class=muted>No changes yet.</span>'}</div>`;
+ACT.lks=r=>{DB.lks=r};ACT.stview=i=>{const x=students[i];modal(x[1],fullInfo(x));return 'skip'};
+PAGES.Profile=()=>{const x=me(),p=pf(x);return fullInfo(x,1)+`<div class=c><h3>Update contact</h3><p><label>Phone<br><input class=t id=pp value="${E(p.phone)}" style="max-width:260px"></label></p><p><label>Address<br><input class=t id=pa value="${E(p.address)}"></label></p><button class="btn fill" data-a=psave>Save changes</button></div>`};
+ACT.psave=()=>{const p=pf(me());p.phone=$('#pp').value.trim();p.address=$('#pa').value.trim();log('update','profile '+me()[0]);toast('Profile saved.')};
+PAGES.Results=()=>{const x=me(),R=RF(x);if(!dec(pf(x).dept))return '<div class=c><h3>Result not declared yet</h3><p class=muted>Your department result is not declared. You will get an email when it is.</p></div>';return `<div class=g>${stat('Semester GPA',R.gpa.toFixed(2))}</div><div class=c><h3>Semester 1</h3>${tbl(['Course','Credits','Marks','Grade',''],R.L.map(l=>`<tr><td>${E(l.c)}</td><td>${l.cr}</td><td>${l.t}</td><td><b>${l.g[1]}</b></td><td><button class=btn data-a=recheck data-i="${E(l.c.split(' ')[0])}">Request re-check</button></td></tr>`).join(''))}</div>`};
+ACT.recheck=c=>{rech.unshift([me()[0],c,'Requested from results page','pending']);toast('Re-check request sent to the Exam Controller.');return 'skip'};
+/* menus, listeners, render hook */
+MENU.admin.splice(MENU.admin.indexOf('Marks')+1,0,'Exams');MENU.exam=['Dashboard','Exams','Date sheet','Marks','Re-checks','Reports'];MENU.accounts=['Dashboard','Fees','Salary','Reports','Alerts'];
+document.addEventListener('input',e=>{const i=e.target.id,v=e.target.value;if(i==='lk'){DB.lk=v;DB.lks='';$('#lkr').innerHTML=lkr()}if(i==='sq2'){DB.sq2=v;$('#sdt').innerHTML=sdt()}if(i==='ffq'){DB.ff.q=v;$('#fft').innerHTML=ftab()}if(i==='asq')cnt()});
+document.addEventListener('change',e=>{const i=e.target.id,v=e.target.value;if(i==='ffd'||i==='ffs'){DB.ff[i==='ffd'?'d':'s']=v;$('#fft').innerHTML=ftab()}if(i==='aud')cnt();if(i==='atp'){const t=TP[v];$('#asub').value=t[0];$('#amsg').value=t[1]}if(i==='smn'&&v){DB.sm=v;render(false)}});
+const r2=render;render=function(a){r2(a);cnt();if(role==='student'&&page==='ID card'){const x=me(),dl=$('#view dl');if(dl)dl.innerHTML=`<dt>Name</dt><dd>${E(x[1])}</dd><dt>Roll no</dt><dd>${x[0]}</dd><dt>Program</dt><dd>${x[2]}</dd><dt>Valid till</dt><dd>2030-12-31</dd>`;const q=$('#qr');if(q&&window.QRCode){q.innerHTML='';new QRCode(q,{text:'https://university.example/verify/'+x[0]+'/1/',width:84,height:84,colorDark:'#14213D'})}}};
+}
+
+function calcRow(r){const v=[...r.querySelectorAll('input')].map(i=>Math.min(+i.max,Math.max(0,+i.value||0))),t=v.reduce((a,b)=>a+b,0);r.querySelector('.tot').textContent=t;r.querySelector('.gr').innerHTML='<b>'+grade(t)[1]+'</b>'}
+document.addEventListener('input',e=>{const r=e.target.closest('tr[data-mk]');r&&calcRow(r)});
+function css(n){return getComputedStyle(PT).getPropertyValue(n).trim()}
+function drawCharts(){charts.forEach(c=>c.destroy());charts=[];if(!window.Chart)return;Chart.defaults.color=css('--muted');Chart.defaults.borderColor=css('--line');
+ const pal=[css('--acc'),css('--gold'),'#3aa6a0'],opt=(l)=>({responsive:true,plugins:{legend:{display:l}},animation:{duration:reduce?0:1000}});
+ const mk=(id,type,labels,data)=>{const el=document.getElementById(id);if(el)charts.push(new Chart(el,{type,data:{labels,datasets:[{data,backgroundColor:type==='doughnut'?pal:pal[0],borderRadius:6,borderWidth:0}]},options:opt(type==='doughnut')}))};
+ if(role==='admin'&&page==='Dashboard'){mk('c1','bar',['BSCS','BSSE','BBA'],[312,208,140]);mk('c2','doughnut',['Collected','Pending'],[1840000,420000])}
+ if(role==='accounts'&&page==='Dashboard')mk('c2','doughnut',['Collected','Pending'],[1840000,420000]);if(page==='Reports')mk('c1','bar',['CS101','CS102','CS103','CS201'],[92,85,87,74]);if(role==='student'&&page==='Dashboard')mk('c1','bar',['CS101','CS102','CS103'],[92,85,87])}
+function enhance(){
+ document.querySelectorAll('[data-n]').forEach(el=>{const v=+el.dataset.n,d=(el.dataset.n.split('.')[1]||'').length;if(reduce||!window.gsap){el.textContent=v.toLocaleString();return}const o={n:0};gsap.to(o,{n:v,duration:1.1,ease:'power2.out',onUpdate:()=>el.textContent=o.n.toLocaleString(undefined,{minimumFractionDigits:d,maximumFractionDigits:d})})});
+ if(!reduce&&innerWidth>820)document.querySelectorAll('[data-tilt]').forEach(c=>{c.onpointermove=e=>{const b=c.getBoundingClientRect(),x=(e.clientX-b.left)/b.width-.5,y=(e.clientY-b.top)/b.height-.5;c.style.transform=`perspective(800px) rotateY(${x*8}deg) rotateX(${-y*8}deg) translateZ(6px)`};c.onpointerleave=()=>{c.style.transform=''}});
+ document.querySelectorAll('tr[data-mk]').forEach(calcRow);drawCharts();const q=$('#qr');if(q&&window.QRCode)new QRCode(q,{text:'https://university.example/verify/2026-BSCS-0001/1/',width:84,height:84,colorDark:'#14213D'});
+}
+function render(anim=true){
+ $('#ttl').textContent=page;
+ $('#nav').innerHTML=MENU[role].map(p=>`<button class="${p===page?'on':''}" data-p="${p}">${p}</button>`).join('');
+ $('#roles').innerHTML=Object.keys(ROLE_NAMES).map(r=>`<button class="${r===role?'on':''}" data-r="${r}">${ROLE_NAMES[r]}</button>`).join('');
+ $('#view').innerHTML=PAGES[page]();enhance();
+ if(anim&&window.gsap&&!reduce)gsap.from('#view>*',{y:16,opacity:0,duration:.45,stagger:.06,clearProps:'all'});
+}
+$('#nav').onclick=e=>{const b=e.target.closest('[data-p]');if(b){page=b.dataset.p;render()}};
+$('#roles').onclick=e=>{if(window.__real)return;const b=e.target.closest('[data-r]');if(b){role=b.dataset.r;page='Dashboard';render()}};
+$('#theme').onclick=()=>{const d=PT;const dark=css('--bg')==='#0d1626';d.dataset.theme=dark?'light':'dark';recolor();drawCharts()};
+
+// floating 3D shapes background
+let recolor=()=>{};
+(function(){return;const r=new THREE.WebGLRenderer({canvas:$('#bg'),alpha:true,antialias:true});r.setPixelRatio(Math.min(devicePixelRatio,1.5));
+ const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(50,1,.1,100);cam.position.z=22;sc.add(new THREE.AmbientLight(0xffffff,.7));const dl=new THREE.DirectionalLight(0xffffff,.8);dl.position.set(5,8,10);sc.add(dl);
+ const geos=[new THREE.BoxGeometry(2,3.2,2),new THREE.IcosahedronGeometry(1.4,0),new THREE.CylinderGeometry(.8,.8,3,8),new THREE.OctahedronGeometry(1.5)],mats=[],sh=[];
+ for(let i=0;i<16;i++){const m=new THREE.MeshStandardMaterial({transparent:true,opacity:.17,roughness:.5,wireframe:i%3===0});mats.push(m);const s=new THREE.Mesh(geos[i%4],m);s.position.set((Math.random()-.5)*46,(Math.random()-.5)*26,-Math.random()*14);s.userData={rx:(Math.random()-.5)*.004,ry:(Math.random()-.5)*.006,y0:s.position.y,p:Math.random()*6};sc.add(s);sh.push(s)}
+ recolor=()=>mats.forEach((m,i)=>m.color.set(i%2?css('--acc'):css('--gold')));recolor();
+ const ms={x:0,y:0};addEventListener('pointermove',e=>{ms.x=e.clientX/innerWidth-.5;ms.y=e.clientY/innerHeight-.5});
+ const size=()=>{r.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()};addEventListener('resize',size);size();
+ let t=0;(function loop(){if(!document.hidden){t+=.01;sh.forEach(s=>{s.rotation.x+=s.userData.rx;s.rotation.y+=s.userData.ry;s.position.y=s.userData.y0+Math.sin(t+s.userData.p)*.8});cam.position.x+=(ms.x*4-cam.position.x)*.03;cam.position.y+=(-ms.y*3-cam.position.y)*.03;cam.lookAt(0,0,0);r.render(sc,cam)}requestAnimationFrame(loop)})()})();
+/* University 3D background: floating graduation caps, books, scrolls and globes */
+(function(){if(!window.THREE||reduce)return;const r=new THREE.WebGLRenderer({canvas:$('#bg'),alpha:true,antialias:true});r.setPixelRatio(Math.min(devicePixelRatio,1.5));
+const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(50,1,.1,100);cam.position.z=24;sc.add(new THREE.AmbientLight(0xffffff,.8));const dl=new THREE.DirectionalLight(0xffffff,.9);dl.position.set(6,10,12);sc.add(dl);
+const M=(c,o)=>new THREE.MeshStandardMaterial({color:c,roughness:.55,metalness:.1,transparent:true,opacity:o}),navy=M(0x14213D,.5),gold=M(0xC9A24B,.6),blue=M(0x1F4E8C,.5),paper=M(0xf4efe0,.55),red=M(0x9C3D2E,.55),Me=(g,m)=>new THREE.Mesh(g,m);
+const cap=()=>{const g=new THREE.Group(),b=Me(new THREE.BoxGeometry(3,.18,3),navy);b.rotation.y=Math.PI/4;const c=Me(new THREE.CylinderGeometry(.9,1.05,.7,16),navy);c.position.y=-.45;const t=Me(new THREE.CylinderGeometry(.03,.03,1.3,6),gold);t.position.set(1.05,-.1,1.05);const k=Me(new THREE.SphereGeometry(.14,8,8),gold);k.position.set(1.18,-.75,1.05);g.add(b,c,t,k);return g};
+const book=m=>{const g=new THREE.Group(),a=Me(new THREE.BoxGeometry(2.2,.5,1.6),m),b=Me(new THREE.BoxGeometry(2,.36,1.45),paper);b.position.x=.1;g.add(a,b);return g};
+const scroll=()=>{const g=new THREE.Group(),c=Me(new THREE.CylinderGeometry(.3,.3,2.4,12),paper);c.rotation.z=Math.PI/2;const rb=Me(new THREE.TorusGeometry(.34,.06,6,16),red);rb.rotation.y=Math.PI/2;g.add(c,rb);return g};
+const globe=()=>{const g=new THREE.Group();g.add(Me(new THREE.SphereGeometry(1.3,16,12),new THREE.MeshStandardMaterial({color:0x1F4E8C,wireframe:true,transparent:true,opacity:.5})));const rg=Me(new THREE.TorusGeometry(1.7,.05,6,32),gold);rg.rotation.x=1.2;g.add(rg);return g};
+const items=[],mk=(o,x,y,z,k)=>{o.position.set(x,y,z);o.scale.setScalar(k);o.userData={y0:y,p:Math.random()*6,rx:(Math.random()-.5)*.008,ry:.004+Math.random()*.008};sc.add(o);items.push(o)};
+mk(cap(),-13,6,-4,1.1);mk(cap(),12,-5,-6,1.3);mk(cap(),2,9,-10,.9);mk(cap(),-6,-9,-5,1);mk(book(blue),-9,-3,-3,1);mk(book(gold),10,5,-4,1.1);mk(book(navy),-15,-8,-8,1.2);mk(book(red),5,-10,-3,.9);mk(scroll(),14,0,-3,1);mk(scroll(),-3,5,-6,1);mk(globe(),-12,9,-9,1);mk(globe(),16,-9,-9,1.2);
+const pg=new THREE.BufferGeometry(),pa=[];for(let i=0;i<160;i++)pa.push((Math.random()-.5)*60,(Math.random()-.5)*34,-Math.random()*20);pg.setAttribute('position',new THREE.Float32BufferAttribute(pa,3));const stars=new THREE.Points(pg,new THREE.PointsMaterial({color:0xC9A24B,size:.12,transparent:true,opacity:.7}));sc.add(stars);
+recolor=()=>{const d=css('--bg')==='#0d1626';navy.color.set(d?0x6FA8E8:0x14213D);blue.color.set(d?0x9cc4f0:0x1F4E8C)};recolor();
+const ms={x:0,y:0};addEventListener('pointermove',e=>{ms.x=e.clientX/innerWidth-.5;ms.y=e.clientY/innerHeight-.5});
+const size=()=>{r.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()};addEventListener('resize',size);size();
+let t=0;(function loop(){if(!document.hidden){t+=.01;items.forEach(o=>{o.rotation.x+=o.userData.rx;o.rotation.y+=o.userData.ry;o.position.y=o.userData.y0+Math.sin(t+o.userData.p)*.9});stars.rotation.z=t*.02;cam.position.x+=(ms.x*4-cam.position.x)*.03;cam.position.y+=(-ms.y*3-cam.position.y)*.03;cam.lookAt(0,0,0);r.render(sc,cam)}requestAnimationFrame(loop)})()})();
+const modal=(t,h)=>{$('#mt').textContent=t;$('#mb').innerHTML=h;$('#modal').hidden=false;$('#mx').focus()};
+const cardHtml=(s,id)=>`<div class=doc style='display:flex;gap:10px;align-items:center'><div><b>National University</b><br>${s[1]}<br><span class=muted>${s[0]}</span></div><div id=${id} style='margin-left:auto;line-height:0'></div></div>`;
+const mkqr=(id,roll,w)=>{window.QRCode&&new QRCode($('#'+id),{text:'https://university.example/verify/'+roll+'/1/',width:w,height:w,colorDark:'#14213D'})};
+$('#mx').onclick=()=>{$('#modal').hidden=true};$('#modal').onclick=e=>{if(e.target.id==='modal')$('#modal').hidden=true};
+addEventListener('keydown',e=>{if(e.key==='Escape')$('#modal').hidden=true});
+$('#out').onclick=()=>location.reload();
+/* autosave to the server (portal.db) */
+const snap=()=>{students.forEach(x=>x.u||(x.u='student'+(++DB.uc)));return {students:students.map(x=>({u:x.u,a:Array.from(x),t:x.t,p:x.p,pf:x.pf})),applicants:DB.applicants,
+ DB:{teachers:DB.teachers,fees:DB.fees,ex:DB.ex,sal:DB.sal||{},n:DB.n,fid:DB.fid,uc:DB.uc,mails:DB.mails.slice(0,100)},att,enrolled,rech,papers,challans,cfg}};
+let ver=window.__VER||0,last=window.__ST?JSON.stringify(snap()):'',saving=false,tm;
+const HD=()=>({'Content-Type':'application/json',Authorization:'Bearer '+window.__tok});
+async function saveNow(){if(saving)return;const j=JSON.stringify(snap());if(j===last)return;saving=true;
+ try{let r=await fetch(API_BASE+'/api/state',{method:'PUT',headers:HD(),body:JSON.stringify({version:ver,state:JSON.parse(j)})});
+  if(r.status===409){ver=(await r.json()).version;r=await fetch(API_BASE+'/api/state',{method:'PUT',headers:HD(),body:JSON.stringify({version:ver,state:JSON.parse(j)})})}
+  if(r.ok){ver=(await r.json()).version;last=j}else if(r.status===401){toast('Session expired. Please sign in again.')}else if(r.status!==403){toast('Could not save to the server.')}}
+ catch(e){toast('Server not reachable. Changes are not saved.')}saving=false}
+const r4=render;render=function(a){r4(a);clearTimeout(tm);tm=setTimeout(saveNow,600)};
+if(window.__real)$('#roles').style.display='none';
+render();
+};
+</script>
+<script>
+(function(){
+ const $=s=>document.querySelector(s),form=$('#loginForm'),reset=$('#resetForm'),err=$('#err'),card=$('#card');let ans=0,otp='';
+ const USERS={admin:'admin',teacher:'teacher1',student:'student1',accounts:'accounts',exam:'exam'};
+ function cap(){const a=2+Math.random()*7|0,b=2+Math.random()*7|0;ans=a+b;$('#capQ').textContent=a+' + '+b+' = ?';form.captcha.value=''}
+ cap();$('#capRefresh').onclick=cap;
+ form.querySelectorAll('[name=role]').forEach(r=>r.onchange=()=>{form.username.value=USERS[r.value]});
+ $('#togglePw').onclick=e=>{const i=form.password;i.type=i.type==='password'?'text':'password';e.target.textContent=i.type==='password'?'Show':'Hide'};
+ $('#forgot').onclick=()=>{form.hidden=true;reset.hidden=false};$('#back').onclick=()=>{reset.hidden=true;form.hidden=false};
+ const rmsg=$('#rmsg');
+ $('#sendOtp').onclick=()=>{if(!reset.email.value.includes('@')){rmsg.textContent='Enter your registered email.';return}otp=String(100000+Math.random()*900000|0);rmsg.textContent='Demo only: the real app emails this code. Your code is '+otp+'.';$('#step2').hidden=false};
+ reset.onsubmit=e=>{e.preventDefault();if(reset.otp.value!==otp)rmsg.textContent='Code is wrong or expired.';else if(reset.pw.value.length<8)rmsg.textContent='Password must be at least 8 characters.';else{rmsg.textContent='Password changed. You can sign in now.';setTimeout(()=>$('#back').click(),1400)}};
+ if(innerWidth>900){card.addEventListener('pointermove',e=>{const b=card.getBoundingClientRect(),x=(e.clientX-b.left)/b.width-.5,y=(e.clientY-b.top)/b.height-.5;card.style.transform='perspective(900px) rotateY('+x*7+'deg) rotateX('+(-y*7)+'deg)'});card.addEventListener('pointerleave',()=>{card.style.transform=''})}
+ function openPortal(role){
+  const pt=$('#pt');pt.style.display='block';pt.style.opacity=0;
+  try{startPortal(role)}catch(e){pt.innerHTML='<pre style="padding:20px;white-space:pre-wrap">Portal error: '+e+'</pre>'}
+  window.gsap?gsap.to(pt,{opacity:1,duration:.7}):pt.style.opacity=1;
+  setTimeout(()=>{window.__stopScene=true;$('.stage').style.display='none';$('#scene').style.display='none'},800)}
+ form.onsubmit=e=>{e.preventDefault();err.textContent='';
+  if(form.captcha.value.trim()!==String(ans)){err.textContent='Captcha answer is wrong.';cap();return}
+  $('#go').disabled=true;$('#go').textContent='Signing in...';const role=form.role.value;
+  fetch(API_BASE+'/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:form.username.value,password:form.password.value,role})})
+  .then(async r=>{const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Sign in failed');window.__tok=d.token;window.__lu=d.username;
+   const s=await fetch(API_BASE+'/api/state',{headers:{Authorization:'Bearer '+d.token}});if(!s.ok)throw new Error('Could not load data');const sd=await s.json();window.__ST=sd.state||null;window.__VER=sd.version||0;window.__real=true;return d})
+  .then(()=>go(role)).catch(e=>{err.textContent=(e instanceof TypeError)?'Server not running. Start it with start-server.bat':e.message;$('#go').disabled=false;$('#go').textContent='Sign in';cap()});};
+ function go(role){$('#go').textContent='Welcome';card.classList.add('leave');let opened=false;const open1=()=>{if(opened)return;opened=true;openPortal(role)};setTimeout(open1,3500);try{window.Campus?Campus.flyThrough(open1):open1()}catch(x){open1()}}
+})();
+</script>
+<script>
+(function(){
+const $=s=>document.querySelector(s),ov=document.createElement('div');ov.id='adm';ov.hidden=true;document.body.appendChild(ov);
+const F=[['name','Full name','text'],['cnic','CNIC / B-Form (13 digits)','text'],['phone','Mobile (03XXXXXXXXX)','tel'],['email','Email','email'],['gname','Guardian name','text'],['gphone','Guardian mobile','tel'],['matric','Matric marks %','number'],['inter','Intermediate marks %','number'],['dob','Date of birth','date'],['address','Home address','text'],['grel','Guardian relation','text'],['gcnic','Guardian CNIC (13 digits)','text']];
+const D=[['CNIC copy','CNIC'],['Matric result','Marksheet'],['Passport photo','Photo']];
+const bad=(k,v)=>{v=(v||'').trim();if(!v)return'Required.';if((k==='cnic'||k==='gcnic')&&!/^\d{13}$/.test(v))return'Exactly 13 digits, no dashes.';if(k==='email'&&!/^\S+@\S+\.\S+$/.test(v))return'Enter a valid email.';if((k==='phone'||k==='gphone')&&!/^03\d{9}$/.test(v))return'Use 03XXXXXXXXX.';if((k==='matric'||k==='inter')&&(+v<0||+v>100))return'Enter 0 to 100.';return''};
+const show=h=>{ov.hidden=false;ov.innerHTML='<div class="ovc"><button class="x" id="adx">Close</button>'+h+'</div>';$('#adx').onclick=()=>ov.hidden=true};
+const sel=(id,l,o)=>'<div><label>'+l+'<select id="'+id+'">'+o.map(x=>'<option>'+x+'</option>').join('')+'</select></label></div>';
+function apply(){show('<h2>Admission form</h2><p class="m">Fill every field and upload all 3 documents (JPG, PNG or PDF, max 5 MB).</p><div class="g2">'+F.map(f=>'<div><label>'+f[1]+'<input id="f_'+f[0]+'" type="'+f[2]+'"></label><div class="e" id="e_'+f[0]+'"></div></div>').join('')+sel('f_camp','Campus',['Islamabad','Lahore','Faisalabad'])+sel('f_prog','Program',['BSCS','BSSE','BSEE','BBA','MBA','LLB','MBBS'])+'</div>'+D.map((d,i)=>'<label>'+d[0]+'<input type="file" id="fd'+i+'" accept=".jpg,.jpeg,.png,.pdf"></label><div class="e" id="ed'+i+'"></div>').join('')+'<button class="b2" id="sub">Submit application</button>');
+ $('#sub').onclick=()=>{let ok=true;const v={};F.forEach(f=>{v[f[0]]=$('#f_'+f[0]).value.trim();const m=bad(f[0],v[f[0]]);$('#e_'+f[0]).textContent=m;if(m)ok=false});
+  const docs=[],U={};D.forEach((d,i)=>{const f=$('#fd'+i).files[0];let m='';if(!f)m='Upload this document.';else if(!/\.(jpe?g|png|pdf)$/i.test(f.name))m='Only JPG, PNG or PDF.';else if(f.size>5*1024*1024)m='File is over 5 MB.';$('#ed'+i).textContent=m;if(m)ok=false;else{docs.push(d[1]);U[d[1]]={name:f.name,url:'',file:f}}});
+  if(!ok)return;const btn=$('#sub');btn.disabled=true;btn.textContent='Submitting...';
+  (async()=>{try{
+   for(const k of Object.keys(U)){const fd=new FormData();fd.append('file',U[k].file);const r=await fetch(API_BASE+'/api/upload',{method:'POST',body:fd}),d=await r.json();if(!r.ok)throw new Error(d.error||'Upload failed');U[k]={name:U[k].name,url:d.data?d.data:API_BASE+d.url}}
+   const agg=Math.round((+v.matric*.4+ +v.inter*.6)*10)/10,prog=$('#f_prog').value,camp=$('#f_camp').value,id=(await (await fetch(API_BASE+'/api/next-id')).json()).id;
+   const row=[v.name,agg,prog,docs,v.email,id,camp,'Under review','','',Object.assign({},v,{docs:U})];
+   const r2=await fetch(API_BASE+'/api/apply',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({row})});if(!r2.ok)throw new Error((await r2.json()).error||'Could not submit');
+   DB.mail(v.email,'Application received: '+id,'Dear '+v.name+',\n\nWe received your application for '+prog+' ('+camp+' campus).\nYour tracking ID is '+id+'. Use "Track application" on the login page to check your status.\n\nNational University');
+   show('<h2>Application submitted</h2><p>Your tracking ID is <span class="bd">'+id+'</span>. Keep it to check your status.</p><button class="b2" id="tr">Track status</button>');$('#tr').onclick=()=>track(id)
+  }catch(e){btn.disabled=false;btn.textContent='Submit application';alert('Could not submit: '+((e instanceof TypeError)?'server not running':e.message))}})()}}
+function track(id){show('<h2>Track your application</h2><label>Tracking ID<input id="tid" placeholder="RU-APP-1041" value="'+(id||'')+'"></label><button class="b2" id="chk">Check status</button><div id="tres" style="margin-top:14px"></div>');
+ const go=async()=>{let a=null;try{const r=await fetch(API_BASE+'/api/track/'+encodeURIComponent($('#tid').value.trim()));if(r.ok)a=await r.json()}catch(e){}$('#tres').innerHTML=a?'<p><b>'+a[0]+'</b> · '+a[2]+' · '+a[6]+'</p><p>Status: <span class="bd">'+a[7]+'</span></p>'+(a[8]?'<p>Roll number: <b>'+a[8]+'</b></p>':'')+(a[9]?'<p class="m">Reason: '+a[9]+'</p>':'')+(a[7]==='Under review'?'<p class="m">Your documents are being reviewed by the Admission Office.</p>':''):'<p class="m">No application found with that ID.</p>'};
+ $('#chk').onclick=go;if(id)go()}
+$('#applyBtn').onclick=apply;$('#trackBtn').onclick=()=>track('');
+})();
+</script></body></html>
