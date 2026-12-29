@@ -52,3 +52,5 @@ This is a student project for local use, not for real student data.
 - All demo accounts share one default password.
 - Any signed-in staff role can save over the portal data.
 - Uploading a document does not require sign in.
+
+Author: Mehak Nawaz
